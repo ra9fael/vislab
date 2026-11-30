@@ -1,0 +1,27 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物（由 npm run build 生成，不入库）
+dist/
+_site/
+*.tsbuildinfo
+
+# 工具缓存
+.vite/
+.vitest/
+coverage/
+playwright-report/
+test-results/
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# 本地环境
+.env
+.env.local
+*.log

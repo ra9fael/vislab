@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>为什么把 PPT 变成 HTML · Vis Lab</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0e1420}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:#eaf0fa;-webkit-font-smoothing:antialiased;
+  }
+  .stage{position:relative;width:100vw;height:100vh}
+  .slide{
+    position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;
+    padding:7vh 9vw;
+    background:radial-gradient(1200px 700px at 80% -10%,#1d2c47 0%,#0e1420 65%);
+  }
+  .slide.on{display:flex;animation:in .38s ease both}
+  @keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .kicker{font-size:12px;letter-spacing:2.4px;color:#5fa8f5;font-weight:700;margin-bottom:20px}
+  h1{font-size:clamp(34px,5.6vw,72px);line-height:1.14;letter-spacing:-2px;margin:0 0 22px;max-width:16ch}
+  h2{font-size:clamp(26px,3.6vw,46px);letter-spacing:-1px;margin:0 0 28px}
+  .sub{font-size:clamp(15px,1.6vw,21px);color:#9fb0c8;max-width:52ch;line-height:1.7;margin:0}
+  .accent{color:#5fa8f5}
+  ul{font-size:clamp(16px,1.8vw,23px);line-height:2;color:#c6d3e6;margin:0;padding-left:1.2em;max-width:46ch}
+  ul li{margin:4px 0}
+  ul li::marker{color:#5fa8f5}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;max-width:1000px}
+  .col{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:22px 24px}
+  .col b{display:block;font-size:17px;margin-bottom:8px;color:#eaf0fa}
+  .col span{font-size:13.5px;color:#93a4bd;line-height:1.7}
+  pre{
+    background:#080d16;border:1px solid rgba(255,255,255,.1);border-radius:10px;
+    padding:18px 22px;font-size:clamp(12px,1.3vw,16px);color:#b8d4ff;overflow:auto;max-width:900px;
+  }
+  .bar{position:absolute;top:0;left:0;height:3px;background:#5fa8f5;transition:width .3s ease;z-index:5}
+  .hud{
+    position:absolute;bottom:22px;left:9vw;right:9vw;display:flex;justify-content:space-between;
+    font-size:12px;color:#6f819c;z-index:5;pointer-events:none;
+  }
+  .hud a{color:#6f819c;text-decoration:none;pointer-events:auto}
+  .hud a:hover{color:#5fa8f5}
+  .ov{position:absolute;inset:0;background:rgba(8,13,22,.96);z-index:9;display:none;padding:6vh 8vw;overflow:auto}
+  .ov.on{display:block}
+  .ov h3{font-size:14px;letter-spacing:2px;color:#5fa8f5;margin:0 0 20px}
+  .ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .ovcard{
+    border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:16px;cursor:pointer;
+    font-size:13px;color:#c6d3e6;background:rgba(255,255,255,.03);text-align:left;
+  }
+  .ovcard:hover{border-color:#5fa8f5;color:#fff}
+  .ovcard b{display:block;color:#5fa8f5;font-size:11px;margin-bottom:7px}
+  @media(max-width:600px){.hud{left:6vw;right:6vw}.slide{padding:6vh 7vw}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bar" id="bar"></div>
+
+  <section class="slide">
+    <div class="kicker">VIS LAB / SLIDES 101</div>
+    <h1>别再传 <span class="accent">.pptx</span> 了</h1>
+    <p class="sub">把演示文稿变成静态 HTML：一个链接就能讲，离线也能讲，还能进 Git 版本历史。<br>用 ← → 翻页，按 O 看概览，按 F 全屏。</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">THE PROBLEM</div>
+    <h2>浏览器打不开 PPT</h2>
+    <ul>
+      <li>GitHub Pages 只是静态文件服务器</li>
+      <li>访问 <code>.pptx</code> 链接只会触发<b>下载</b></li>
+      <li>版本不同还会错位、缺字体、丢动画</li>
+      <li>U 盘拷贝与"发给对方一个网址"体验差距巨大</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">THREE WAYS</div>
+    <h2>三条可行路径</h2>
+    <div class="cols">
+      <div class="col"><b>① 转 HTML 幻灯片</b><span>reveal.js / Marp / Slidev。键盘翻页、可交互、可嵌图表，最贴近"在线演示"。</span></div>
+      <div class="col"><b>② 导出 PDF</b><span>最省事的兼容方案，浏览器内置查看器即可，版式 100% 保真。</span></div>
+      <div class="col"><b>③ 页内 iframe</b><span>把 Office 在线查看器嵌进来。依赖外部服务，不够可靠，只作过渡。</span></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">WHY HTML WINS</div>
+    <h2>HTML 的额外红利</h2>
+    <ul>
+      <li><b>纯静态</b>：无服务端、无 CDN 依赖，站内资源全部 vendor</li>
+      <li><b>可版本化</b>：每次修改都是一次 commit，随时回滚</li>
+      <li><b>可交互</b>：直接在页里跑 Canvas、图表、代码演示</li>
+      <li><b>可离线</b>：整个文件夹拷走，双击 index.html 照样讲</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">PATH RULE</div>
+    <h2>项目站点只认相对路径</h2>
+<pre><code>✅ ./assets/slides.css
+✅ ../assets/logo.png
+❌ /assets/slides.css   ← 上线后 404</code></pre>
+    <p class="sub" style="margin-top:22px">站点挂在 <code>/&lt;repo&gt;/</code> 下，根路径引用会跳到域名根。这份幻灯片零外部依赖，因此无论挂在哪里都能跑。</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">TAKEAWAY</div>
+    <h2>一句话</h2>
+    <p class="sub" style="font-size:clamp(20px,2.4vw,32px);color:#eaf0fa;max-width:30ch;line-height:1.5">
+      <span class="accent">.pptx</span> 留在 <code>src/</code> 存档，<span class="accent">HTML</span> 才是线上交付物。
+    </p>
+    <p class="sub" style="margin-top:26px">← → / 空格翻页 · O 概览 · F 全屏 · 点击页面右半 / 左半翻页</p>
+  </section>
+
+  <div class="ov" id="ov">
+    <h3>SLIDE OVERVIEW · 点击跳转 · O / Esc 关闭</h3>
+    <div class="ovgrid" id="ovgrid"></div>
+  </div>
+
+  <div class="hud">
+    <span>VIS LAB · <a href="../../">返回首页</a></span>
+    <span id="num"></span>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var slides=[].slice.call(document.querySelectorAll('.slide')), i=0;
+  var bar=document.getElementById('bar'), num=document.getElementById('num');
+  var ov=document.getElementById('ov'), grid=document.getElementById('ovgrid');
+
+  slides.forEach(function(s,k){
+    var b=document.createElement('button');
+    b.className='ovcard'; b.type='button';
+    b.innerHTML='<b>SLIDE '+(k+1)+'</b>'+s.querySelector('h1,h2').textContent;
+    b.onclick=function(){ go(k); toggleOv(false); };
+    grid.appendChild(b);
+  });
+
+  function go(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){ s.classList.toggle('on',k===i); });
+    bar.style.width=((i+1)/slides.length*100)+'%';
+    num.textContent=(i+1)+' / '+slides.length;
+  }
+  function toggleOv(v){ ov.classList.toggle('on',v===undefined?!ov.classList.contains('on'):v); }
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(k==='ArrowRight'||k===' '||k==='PageDown'){ go(i+1); e.preventDefault(); }
+    else if(k==='ArrowLeft'||k==='PageUp'){ go(i-1); e.preventDefault(); }
+    else if(k==='Home'){ go(0); }
+    else if(k==='End'){ go(slides.length-1); }
+    else if(k==='o'||k==='O'){ toggleOv(); }
+    else if(k==='Escape'){ toggleOv(false); }
+    else if(k==='f'||k==='F'){
+      if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+  document.querySelector('.stage').addEventListener('click',function(e){
+    if(ov.classList.contains('on')) return;
+    if(e.target.closest('.hud')) return;
+    go(i + (e.clientX > window.innerWidth/2 ? 1 : -1));
+  });
+  var x0=null;
+  document.addEventListener('touchstart',function(e){ x0=e.touches[0].clientX; },{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(x0===null) return;
+    var dx=e.changedTouches[0].clientX-x0;
+    if(Math.abs(dx)>45) go(i+(dx<0?1:-1));
+    x0=null;
+  },{passive:true});
+
+  go(0);
+})();
+</script>
+</body>
+</html>

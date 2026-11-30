@@ -1,0 +1,14 @@
+{
+  "kind": "tutorial",
+  "slug": "github-pages-deploy",
+  "title": "GitHub Pages 项目站点部署与子路径陷阱",
+  "description": "用户站点与项目站点的区别、相对路径铁律、两种发布源怎么选、.nojekyll 与 GITHUB_TOKEN 静默不触发构建的坑，以及配额与用途红线。",
+  "tags": [
+    "GitHub Pages",
+    "部署",
+    "静态站点"
+  ],
+  "date": "2026-11-12",
+  "preview": "preview.png",
+  "entry": "index.html"
+}
