@@ -1,0 +1,11 @@
+{
+  "kind": "demo",
+  "slug": "argus-waveform-zoom",
+  "title": "Argus · 波形缩放交互稿",
+  "description": "复刻逻辑分析仪时基逻辑：以光标为锚点缩放、上方相对摇杆平移、Zoom Stack 逐级退回、双游标 Δt 测量、多分辨率包络渲染。单文件零依赖。",
+  "tags": ["Canvas", "交互", "可视化", "逻辑分析仪"],
+  "date": "2026-11-12",
+  "preview": "preview.png",
+  "entry": "index.html",
+  "featured": true
+}

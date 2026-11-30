@@ -1,0 +1,57 @@
+# 可选：GitHub Actions 发布方案。
+# 默认方案是「Deploy from a branch → main / (root)」，本工作流通过仓库变量开关控制，
+# 未开启时整条流水线跳过，不会与分支模式冲突。
+#
+# 开启步骤：
+#   1. Settings → Secrets and variables → Actions → Variables → 新建 PAGES_MODE = actions
+#   2. Settings → Pages → Build and deployment → Source 选 "GitHub Actions"
+#   3. push 任意提交
+# 版本会演进，最新以官方 starter workflows 为准：
+#   https://github.com/actions/starter-workflows/tree/main/pages
+name: Deploy vis-lab to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write        # 部署所必需，不在默认 token 权限里
+  id-token: write     # OIDC，deploy-pages 校验用
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.PAGES_MODE == 'actions'   # 未设置变量时跳过，兼容分支模式
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build index and check paths
+        run: python3 tools/build_index.py --check && python3 tools/build_index.py
+      - name: Stage static site
+        run: |
+          rm -rf _site && mkdir -p _site
+          cp -R index.html demos.json assets demos tutorials _site/
+          cp .nojekyll _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site/
+
+  deploy:
+    needs: build
+    if: vars.PAGES_MODE == 'actions'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

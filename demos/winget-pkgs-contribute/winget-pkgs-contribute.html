@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如何向 winget-pkgs 贡献新软件包</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    width:100%; height:100%; overflow:hidden;
+    background:#0b0f1a;
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Segoe UI",system-ui,sans-serif;
+    color:#e8ecf5;
+  }
+  #stage {
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(1200px 700px at 12% 8%, rgba(0,180,255,.16), transparent 60%),
+      radial-gradient(900px 600px at 88% 92%, rgba(140,90,255,.16), transparent 60%),
+      #0b0f1a;
+  }
+  #deck {
+    position:relative;
+    width:1280px; height:720px;
+    transform-origin:center center;
+  }
+  .slide {
+    position:absolute; inset:0;
+    background:linear-gradient(150deg, rgba(20,27,45,.96), rgba(13,17,30,.98));
+    border:1px solid rgba(120,160,255,.14);
+    border-radius:20px;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+    padding:58px 68px;
+    opacity:0; visibility:hidden;
+    transform:translateY(26px) scale(.985);
+    transition:opacity .42s ease, transform .42s cubic-bezier(.22,.8,.3,1), visibility .42s;
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .slide::before {
+    content:""; position:absolute; left:0; top:0; bottom:0; width:5px;
+    background:linear-gradient(180deg,#22d3ee,#6366f1);
+    opacity:.9;
+  }
+  .slide.active { opacity:1; visibility:visible; transform:none; }
+
+  /* ---------- 通用排版 ---------- */
+  .eyebrow {
+    font-size:13px; letter-spacing:.22em; text-transform:uppercase;
+    color:#22d3ee; font-weight:700; margin-bottom:12px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before { content:""; width:26px; height:2px; background:#22d3ee; border-radius:2px; }
+  h1 { font-size:52px; line-height:1.16; font-weight:800; letter-spacing:-.5px; }
+  h2 { font-size:36px; line-height:1.2; font-weight:800; letter-spacing:-.3px; }
+  .sub { margin-top:14px; font-size:18px; color:#9aa7c2; line-height:1.65; }
+  .body { margin-top:26px; flex:1; min-height:0; display:flex; flex-direction:column; }
+
+  .grid { display:grid; gap:16px; }
+  .g2 { grid-template-columns:1fr 1fr; }
+  .g3 { grid-template-columns:repeat(3,1fr); }
+  .g4 { grid-template-columns:repeat(4,1fr); }
+
+  .card {
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(140,170,255,.16);
+    border-radius:14px; padding:16px 18px;
+  }
+  .card h3 { font-size:17.5px; font-weight:700; margin-bottom:7px; display:flex; align-items:center; gap:8px; }
+  .card p, .card li { font-size:14.2px; line-height:1.58; color:#aab6d0; }
+  .card ul { list-style:none; }
+  .card li { padding-left:16px; position:relative; margin-bottom:5px; }
+  .card li::before { content:""; position:absolute; left:0; top:9px; width:6px; height:6px; border-radius:50%; background:#6366f1; }
+
+  .num {
+    flex:0 0 auto; width:30px; height:30px; border-radius:9px;
+    background:linear-gradient(135deg,#22d3ee,#6366f1);
+    color:#06121f; font-weight:800; font-size:15px;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  code, .mono { font-family:"JetBrains Mono","Cascadia Code",Consolas,"Courier New",monospace; }
+  pre {
+    background:#070b14; border:1px solid rgba(120,160,255,.18);
+    border-radius:12px; padding:13px 15px;
+    font-family:"JetBrains Mono","Cascadia Code",Consolas,monospace;
+    font-size:13.2px; line-height:1.58; color:#cfe3ff;
+    overflow:auto; white-space:pre;
+  }
+  pre .c { color:#5f7391; }
+  pre .k { color:#22d3ee; font-weight:600; }
+  pre .s { color:#a5e8a0; }
+  pre .y { color:#ffd479; }
+  .inline {
+    background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.28);
+    color:#7ee7f5; padding:1px 7px; border-radius:6px; font-size:14px;
+    font-family:"JetBrains Mono",Consolas,monospace;
+  }
+
+  .flow { display:flex; align-items:stretch; gap:10px; }
+  .step {
+    flex:1; background:rgba(255,255,255,.04);
+    border:1px solid rgba(140,170,255,.16); border-radius:14px;
+    padding:16px 14px; text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .step .ic { font-size:22px; }
+  .step .t { font-size:15px; font-weight:700; color:#e8ecf5; }
+  .step .d { font-size:12.5px; color:#8d9ab6; line-height:1.5; }
+  .arrow { align-self:center; color:#4a5a7a; font-size:18px; flex:0 0 auto; }
+
+  .ok { color:#4ade80; font-weight:700; }
+  .no { color:#fb7185; font-weight:700; }
+  .warn { color:#fbbf24; font-weight:700; }
+
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:11px 14px; border-bottom:1px solid rgba(140,170,255,.13); }
+  table.tight { font-size:12.4px; }
+  table.tight th, table.tight td { padding:5px 9px; }
+  th { color:#22d3ee; font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
+  td { color:#aab6d0; }
+  td:first-child { color:#e8ecf5; font-weight:600; width:30%; }
+
+  .pill {
+    display:inline-block; padding:4px 12px; border-radius:999px;
+    font-size:13px; font-weight:700; margin-right:8px;
+    background:rgba(99,102,241,.16); border:1px solid rgba(99,102,241,.4); color:#b4bcfb;
+  }
+  .pill.cy { background:rgba(34,211,238,.14); border-color:rgba(34,211,238,.4); color:#7ee7f5; }
+  .pill.rd { background:rgba(251,113,133,.14); border-color:rgba(251,113,133,.4); color:#fda4af; }
+
+  .hl {
+    background:linear-gradient(90deg, rgba(34,211,238,.14), rgba(99,102,241,.10));
+    border-left:3px solid #22d3ee; border-radius:0 12px 12px 0;
+    padding:14px 18px; font-size:15.5px; color:#c6d2e8; line-height:1.7;
+  }
+
+  /* ---------- 封面 ---------- */
+  .slide.cover { justify-content:center; }
+  .slide.cover h1 { font-size:60px; }
+  .slide.cover .hero-line { width:88px; height:5px; border-radius:3px; background:linear-gradient(90deg,#22d3ee,#6366f1); margin:26px 0 30px; }
+  .meta { margin-top:38px; display:flex; gap:34px; font-size:14px; color:#7c8aa8; }
+  .meta b { display:block; color:#e8ecf5; font-size:16px; margin-bottom:4px; font-weight:700; }
+  .cover-badge {
+    position:absolute; right:56px; top:56px;
+    width:150px; height:150px; border-radius:26px;
+    background:linear-gradient(135deg, rgba(34,211,238,.18), rgba(99,102,241,.18));
+    border:1px solid rgba(120,160,255,.25);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  }
+  .cover-badge .big { font-size:40px; }
+  .cover-badge .small { font-size:12px; color:#8d9ab6; letter-spacing:.1em; }
+
+  /* ---------- 控制条 ---------- */
+  #bar {
+    position:fixed; left:50%; bottom:20px; transform:translateX(-50%);
+    display:flex; align-items:center; gap:8px;
+    background:rgba(12,17,30,.88); backdrop-filter:blur(14px);
+    border:1px solid rgba(120,160,255,.22); border-radius:999px;
+    padding:7px 12px; z-index:50;
+    box-shadow:0 12px 40px rgba(0,0,0,.45);
+    max-width:calc(100vw - 32px);
+  }
+  #bar button {
+    background:none; border:none; color:#c3cee6; font-size:16px; cursor:pointer;
+    width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    transition:.2s; flex:0 0 auto;
+  }
+  #bar button:hover { background:rgba(120,160,255,.18); color:#fff; }
+  #bar button.on { background:rgba(34,211,238,.2); color:#7ee7f5; }
+  #bar button:disabled { opacity:.28; cursor:default; }
+  #bar button:disabled:hover { background:none; color:#c3cee6; }
+  #bar .sep { width:1px; height:18px; background:rgba(140,170,255,.2); flex:0 0 auto; margin:0 2px; }
+  #tocBtn { font-size:14px; }
+  #stepTag {
+    font-size:12px; color:#8d9ab6; white-space:nowrap; max-width:190px;
+    overflow:hidden; text-overflow:ellipsis; padding:0 4px;
+  }
+  #dots { display:flex; gap:4px; align-items:center; }
+  #dots i {
+    width:5px; height:5px; border-radius:50%; background:rgba(160,180,220,.3);
+    cursor:pointer; transition:.25s; display:block;
+  }
+  #dots i:hover { background:rgba(160,180,220,.7); transform:scale(1.4); }
+  #dots i.on { background:#22d3ee; width:15px; border-radius:3px; }
+  #pg {
+    font-size:12.5px; color:#c3cee6; min-width:56px; text-align:center;
+    font-variant-numeric:tabular-nums; cursor:pointer; border-radius:6px; padding:4px 2px;
+    white-space:nowrap;
+  }
+  #pg:hover { background:rgba(120,160,255,.16); color:#fff; }
+  .langsw { display:flex; align-items:center; gap:2px; flex:0 0 auto; }
+  .langsw button { width:auto; padding:0 8px; border-radius:8px; font-size:12px; font-weight:700; letter-spacing:.04em; }
+  #prog { position:fixed; left:0; top:0; height:3px; background:linear-gradient(90deg,#22d3ee,#6366f1); z-index:60; transition:width .35s ease; }
+  #hint { position:fixed; right:20px; bottom:24px; font-size:11.5px; color:#5c6987; z-index:40; }
+
+  /* ---------- 目录抽屉 ---------- */
+  #overlay {
+    position:fixed; inset:0; background:rgba(4,7,14,.62); backdrop-filter:blur(3px);
+    z-index:70; opacity:0; visibility:hidden; transition:.25s;
+  }
+  #overlay.show { opacity:1; visibility:visible; }
+  #toc {
+    position:fixed; left:0; top:0; bottom:0; width:360px; max-width:88vw;
+    background:linear-gradient(160deg,#111a2c,#0b1120);
+    border-right:1px solid rgba(120,160,255,.22);
+    box-shadow:24px 0 60px rgba(0,0,0,.5);
+    z-index:80; transform:translateX(-102%); transition:transform .3s cubic-bezier(.22,.8,.3,1);
+    display:flex; flex-direction:column;
+  }
+  #toc.show { transform:none; }
+  .toc-head {
+    padding:22px 22px 16px; border-bottom:1px solid rgba(120,160,255,.16);
+    display:flex; align-items:center; justify-content:space-between; flex:0 0 auto;
+  }
+  .toc-head h3 { font-size:19px; font-weight:800; }
+  .toc-head span { font-size:12px; color:#7c8aa8; }
+  .toc-head button {
+    background:rgba(120,160,255,.1); border:none; color:#c3cee6; width:28px; height:28px;
+    border-radius:8px; cursor:pointer; font-size:16px;
+  }
+  .toc-head button:hover { background:rgba(120,160,255,.24); color:#fff; }
+  .toc-list { overflow-y:auto; padding:12px 12px 28px; flex:1; }
+  .toc-list::-webkit-scrollbar { width:7px; }
+  .toc-list::-webkit-scrollbar-thumb { background:rgba(140,170,255,.25); border-radius:4px; }
+  .toc-group {
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#22d3ee;
+    font-weight:800; padding:14px 10px 7px;
+  }
+  .toc-item {
+    display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:9px;
+    cursor:pointer; font-size:13.2px; color:#aab6d0; transition:.18s; line-height:1.35;
+  }
+  .toc-item:hover { background:rgba(120,160,255,.12); color:#fff; }
+  .toc-item.on { background:rgba(34,211,238,.14); color:#7ee7f5; font-weight:700; }
+  .toc-item b { font-size:11px; color:#5f7391; width:22px; flex:0 0 auto; font-variant-numeric:tabular-nums; }
+  .toc-item.on b { color:#22d3ee; }
+
+  /* ---------- 帮助 / 跳页 ---------- */
+  .pop {
+    position:fixed; left:50%; top:50%; transform:translate(-50%,-46%) scale(.97);
+    width:min(520px,90vw); background:linear-gradient(150deg,#16203a,#0d1322);
+    border:1px solid rgba(120,160,255,.26); border-radius:18px;
+    box-shadow:0 30px 90px rgba(0,0,0,.6); z-index:90;
+    padding:24px 26px; opacity:0; visibility:hidden; transition:.22s;
+  }
+  .pop.show { opacity:1; visibility:visible; transform:translate(-50%,-50%) scale(1); }
+  .pop h3 { font-size:19px; font-weight:800; margin-bottom:14px; }
+  .pop .x {
+    position:absolute; right:16px; top:14px; background:rgba(120,160,255,.1); border:none;
+    color:#c3cee6; width:28px; height:28px; border-radius:8px; cursor:pointer; font-size:16px;
+  }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:9px 16px; font-size:13.5px; color:#aab6d0; }
+  .kv kbd {
+    background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.3); color:#7ee7f5;
+    border-radius:6px; padding:2px 8px; font-family:inherit; font-size:12px; white-space:nowrap;
+  }
+  .pop .tip { margin-top:10px; font-size:12px; color:#7c8aa8; }
+
+  /* ---------- 目录墙 ---------- */
+  #wallPop {
+    width:min(1080px,92vw); max-height:min(84vh,760px);
+    display:flex; flex-direction:column; padding:0; overflow:hidden;
+  }
+  .wall-head {
+    padding:18px 24px 14px; border-bottom:1px solid rgba(120,160,255,.16);
+    display:flex; align-items:baseline; gap:14px; flex:0 0 auto;
+  }
+  .wall-head h3 { margin:0; font-size:19px; }
+  .wall-head .tip { margin:0; margin-left:auto; padding-right:40px; }
+  .wall-scroll {
+    overflow-y:auto; padding:18px 22px 24px; flex:1; min-height:0;
+  }
+  .wall-scroll::-webkit-scrollbar { width:8px; }
+  .wall-scroll::-webkit-scrollbar-thumb { background:rgba(140,170,255,.25); border-radius:4px; }
+  .wall-group {
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#22d3ee;
+    font-weight:800; padding:12px 2px 9px; display:flex; align-items:center; gap:10px;
+  }
+  .wall-group::after { content:""; flex:1; height:1px; background:rgba(120,160,255,.16); }
+  .wall-grid {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;
+  }
+  .wall-card {
+    position:relative; background:rgba(255,255,255,.035);
+    border:1px solid rgba(140,170,255,.16); border-radius:12px;
+    padding:12px 13px 13px; cursor:pointer; overflow:hidden;
+    transition:.2s; min-height:104px; display:flex; flex-direction:column;
+  }
+  .wall-card:hover { background:rgba(120,160,255,.13); border-color:rgba(120,160,255,.4); transform:translateY(-2px); }
+  .wall-card.on { border-color:#22d3ee; background:rgba(34,211,238,.11); box-shadow:0 0 0 1px rgba(34,211,238,.35) inset; }
+  .wall-card .wc-no {
+    font-size:11px; color:#5f7391; font-weight:800; font-variant-numeric:tabular-nums;
+    letter-spacing:.08em; margin-bottom:7px;
+  }
+  .wall-card.on .wc-no { color:#22d3ee; }
+  .wall-card .wc-t {
+    font-size:13px; font-weight:700; line-height:1.4; color:#dbe3f5;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .wall-card .wc-st {
+    margin-top:auto; padding-top:9px; font-size:10.5px; color:#6b7b9c;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .wall-card .wc-bar {
+    position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:linear-gradient(180deg,#22d3ee,#6366f1); opacity:.55;
+  }
+  .wall-card.on .wc-bar { opacity:1; width:4px; }
+  .wall-card .wc-go {
+    position:absolute; right:10px; top:10px; font-size:11px; color:#22d3ee;
+    opacity:0; transition:.2s; font-weight:800;
+  }
+  .wall-card:hover .wc-go { opacity:1; }
+  @media (max-width:900px){ .wall-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:620px){ .wall-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .wall-head .tip { display:none; } }
+  #toast {
+    position:fixed; left:50%; bottom:78px; transform:translateX(-50%) translateY(8px);
+    background:rgba(12,17,30,.94); border:1px solid rgba(120,160,255,.28); color:#e8ecf5;
+    padding:9px 18px; border-radius:999px; font-size:13px; z-index:95;
+    opacity:0; visibility:hidden; transition:.25s; pointer-events:none; white-space:nowrap;
+  }
+  #toast.show { opacity:1; visibility:visible; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:1180px){ #stepTag { display:none; } }
+  @media (max-width:900px){ #dots { display:none; } }
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="stage"><div id="deck">
+
+<!-- 1 封面 -->
+<section class="slide cover active">
+  <div class="cover-badge"><span class="big">📦</span><span class="small">WINGET-PKGS</span></div>
+  <div class="eyebrow">Windows Package Manager · 社区仓库</div>
+  <h1>如何向 winget-pkgs<br>贡献一个新的软件包</h1>
+  <div class="hero-line"></div>
+  <div class="sub">编写合格的 manifest，通过校验与安装测试，提交 PR，使软件包可被 <span class="inline">winget install</span> 检索与安装。</div>
+  <div class="meta">
+    <div><b>核心动作</b>编写 YAML 清单 + 发起 PR</div>
+    <div><b>关键工具</b>Winget-Create</div>
+    <div><b>常见耗时</b>30 分钟 ~ 数天审核</div>
+  </div>
+</section>
+
+<!-- 2 总览 -->
+<section class="slide">
+  <div class="eyebrow">Overview</div>
+  <h2>线性流程总览</h2>
+  <div class="body">
+    <div class="flow">
+      <div class="step"><span class="ic">1️⃣</span><span class="t">确认能做</span><span class="d">Step 1<br>P3–4</span></div>
+      <span class="arrow">›</span>
+      <div class="step"><span class="ic">2️⃣</span><span class="t">准备仓库</span><span class="d">Step 2<br>P5–10</span></div>
+      <span class="arrow">›</span>
+      <div class="step"><span class="ic">3️⃣</span><span class="t">生成清单</span><span class="d">Step 3<br>P11–18</span></div>
+      <span class="arrow">›</span>
+      <div class="step"><span class="ic">4️⃣</span><span class="t">核对产物</span><span class="d">Step 4<br>P19–24</span></div>
+      <span class="arrow">›</span>
+      <div class="step"><span class="ic">5️⃣</span><span class="t">沙盒测试</span><span class="d">Step 5<br>P25–28</span></div>
+      <span class="arrow">›</span>
+      <div class="step"><span class="ic">6️⃣</span><span class="t">提交 PR</span><span class="d">Step 6<br>P29–31</span></div>
+    </div>
+    <div class="hl" style="margin-top:18px;">
+      <b>执行顺序：</b>Fork + clone + 稀疏检出 → <span class="inline">wingetcreate new &lt;URL&gt;</span> 生成清单 → 核对 yaml → 沙盒安装测试 → 放入 clone 目录 → push → 发起 PR → 跟进 label。<br>
+      <span class="no">顺序不可颠倒</span>：未完成 clone 则缺少 <span class="inline">Tools/SandboxTest.ps1</span>，无法测试；未完成安装测试即提交，驳回概率较高。
+    </div>
+    <div class="grid g3" style="margin-top:16px;">
+      <div class="card"><h3>🎯 一个 PR 只做一件事</h3><p>只能包含一个包的<b>一个版本</b>的完整多文件清单。</p></div>
+      <div class="card"><h3>📄 只放 manifest</h3><p>README、doc/、拼写、工具的改动必须另开 PR。</p></div>
+      <div class="card"><h3>🔒 官方固定 URL</h3><p>版本固定的官方下载地址，<span class="no">禁用</span> /latest 这类浮动链接。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 前置条件 -->
+<section class="slide">
+  <div class="eyebrow">Step 1 · Prerequisites</div>
+  <h2>提交资格与前置条件</h2>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card" style="border-color:rgba(74,222,128,.3)">
+        <h3><span class="ok">✔</span> 必须满足</h3>
+        <ul>
+          <li>拥有一个 GitHub 账号</li>
+          <li>安装程序类型在支持列表内（<b>MSIX / MSI / EXE / ZIP</b> 等）</li>
+          <li>支持<b>非交互安装</b>（可显示进度，不得要求输入）</li>
+          <li>有<b>官方、稳定、版本固定</b>的下载 URL</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘</span> 目前不接受</h3>
+        <ul>
+          <li>脚本型安装程序（.ps1 / .bat 等）</li>
+          <li>字体包</li>
+          <li>独立 / 绿色版可执行文件（早期策略）<span style="color:#68768f;">　※ portable 现已单独支持</span></li>
+          <li>需要人工交互、无法静默的安装包</li>
+        </ul>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:20px;">
+      <b>CLA 协议：</b>首次提交 PR 时 CLA 机器人会提示签署，按指引点一下即可；签一次，之后所有微软开源仓库通用。
+    </div>
+    <div class="grid g2" style="margin-top:18px;">
+      <div class="card"><h3>🧰 要装的工具</h3><p>Windows 程序包管理器（Win10/11 自带）+ <span class="inline">Microsoft.WingetCreate</span></p></div>
+      <div class="card"><h3>💡 拿不准时</h3><p>涉及策略 / 规范争议的问题，先在仓库开 Issue 讨论；常规清单提交<b>无需</b>先开 Issue。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 查重 -->
+<section class="slide">
+  <div class="eyebrow">Step 1 · Avoid Duplicates</div>
+  <h2>查重：确认未被收录</h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card">
+        <h3><span class="num">1</span>本地搜索</h3>
+        <pre style="font-size:14px;">winget search &lt;软件名&gt;</pre>
+      </div>
+      <div class="card">
+        <h3><span class="num">2</span>仓库搜索</h3>
+        <p>在 winget-pkgs 中按 <b>PackageIdentifier</b>（如 <span class="inline">VideoLAN.VLC</span>）检索 manifests 目录。</p>
+      </div>
+      <div class="card">
+        <h3><span class="num">3</span>开放 PR</h3>
+        <p>检查是否已有<b>同一版本</b>的在途 PR —— 有就别再提，避免重复。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:22px;">
+      <b>判定规则：</b>「包已存在」≠ 不能提交 —— 已存在的话，你要做的是<b>提交新版本更新</b>；而「同一版本的 PR 已在途」才是真正要停手的信号。
+    </div>
+    <div style="margin-top:20px;">
+      <table>
+        <tr><th>场景</th><th>该怎么做</th></tr>
+        <tr><td>包完全不存在</td><td>新建 manifest，走完整流程</td></tr>
+        <tr><td>包存在，版本更旧</td><td>提交新版本 manifest（一个 PR 一个版本）</td></tr>
+        <tr><td>同版本 PR 已在途</td><td>放弃提交，或去该 PR 下协助验证</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 5 Fork 与 Clone -->
+<section class="slide">
+  <div class="eyebrow">Step 2 · Fork &amp; Clone</div>
+  <h2>Fork 与 Clone</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:12px;">
+      <b>前置于此步骤的原因：</b>你没 <span class="inline">microsoft/winget-pkgs</span> 写权限（<span class="no">直接 clone 上游则 push 被拒</span>）；且测清单要用的 <span class="inline">Tools/SandboxTest.ps1</span> 就在这个仓库里，<b>不 clone 没法测</b>。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div class="card">
+        <h3><span class="num">1</span>网页上点 Fork</h3>
+        <p>打开 <span class="inline">github.com/microsoft/winget-pkgs</span> → 右上角 <b>Fork</b>，得到 <span class="inline">github.com/&lt;用户名&gt;/winget-pkgs</span>。</p>
+      </div>
+      <div class="card">
+        <h3><span class="num">2</span>克隆自己的 fork</h3>
+        <pre><span class="k">$fork</span> = <span class="s">"https://github.com/&lt;用户名&gt;/winget-pkgs.git"</span>
+<span class="k">git clone</span> --filter=blob:none --no-checkout <span class="k">$fork</span></pre>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:12px;">
+      <div class="card"><h3>⚡ 别全量拉</h3><p>清单数十万级，<b>必须稀疏检出</b> —— 下一页细说。</p></div>
+      <div class="card"><h3>🎯 只拉要用的两个目录</h3><pre><span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools</pre><p style="margin-top:6px;"><b>目标目录 + Tools</b>（Tools 里有测试脚本）。</p></div>
+      <div class="card"><h3>🌿 建专属分支</h3><pre><span class="k">git switch -c</span> Lertaro.Lertaro-5.9.7</pre><p style="margin-top:6px;">格式 <span class="inline">&lt;Id&gt;-&lt;版本&gt;</span>，<b>用连字符</b>（与 wingetcreate 自动生成的格式一致）。</p></div>
+    </div>
+    <div class="hl" style="margin-top:12px; border-left-color:#6366f1;">
+      <b>配置上游仓库（推荐）：</b><span class="inline">git remote add upstream https://github.com/microsoft/winget-pkgs.git</span>，开工前 <span class="inline">git fetch upstream master</span> + <span class="inline">git rebase upstream/master</span>，避免冲突。
+    </div>
+  </div>
+</section>
+
+<!-- 6 sparse-checkout 详解 -->
+<section class="slide">
+  <div class="eyebrow">Step 2 · Sparse Checkout</div>
+  <h2>稀疏检出 sparse-checkout</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:12px;">
+      <b>作用说明：</b>属于本地过滤器，用于指定需要在工作区中检出的目录，<b>既不创建目录，也不影响远端仓库</b>。仓库中的清单仍然完整存在，仅不下载至本地。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> Publisher 目录尚未存在属正常</h3>
+        <p><span class="inline">manifests/l/Lertaro</span> 还没创建 —— <b>这正是首次提交的常态</b>：</p>
+        <ul style="margin-top:8px;">
+          <li>set 不存在的路径<b>不会报错</b>（已实测）</li>
+          <li>checkout 后它<b>不会凭空出现</b>，要自己 mkdir</li>
+          <li><b>push 之后</b>远端才真正有这个目录</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘</span> 但必须写进 cone</h3>
+        <p>cone 里<b>没有</b>目标路径时，<span class="inline">git add</span> 被直接拒绝：</p>
+        <pre style="font-size:12.6px; margin-top:8px;">paths ... exist outside of your
+sparse-checkout definition ...
+hint: * Use the --sparse option.</pre>
+        <p style="margin-top:8px;">先 set 再 add；忘了就用 <span class="inline">git add --sparse</span>。</p>
+      </div>
+    </div>
+    <div class="grid g2" style="gap:14px; margin-top:12px;">
+      <div>
+        <pre><span class="k">git sparse-checkout init</span> --cone
+<span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git checkout</span>
+
+<span class="c"># 实测结果：只有 Tools/ 被检出</span>
+<span class="c"># manifests/l/Lertaro 要自己建</span>
+<span class="k">mkdir -p</span> manifests/l/Lertaro</pre>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="hl">
+          <b>为什么连 Tools 一起拉：</b>后面测清单要跑 <span class="inline">Tools/SandboxTest.ps1</span>，不拉就没脚本。
+        </div>
+        <div class="hl" style="border-left-color:#6366f1;">
+          <b>后续要加目录：</b>用 <span class="inline">git sparse-checkout add</span>（<span class="no">注意 set 会覆盖</span>原有列表）。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 配置文件详解 -->
+<section class="slide">
+  <div class="eyebrow">Step 2 · Config File</div>
+  <h2>配置文件 .git/info/sparse-checkout</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:10px;">
+      <b>本质是一个纯文本文件。</b><span class="inline">init</span> / <span class="inline">set</span> 只是往 <span class="inline">.git/info/sparse-checkout</span> 写规则——<b>手工编辑完全等价</b>，也是老版本 Git 的唯一做法。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div class="card">
+        <h3>📄 cone 模式实测内容</h3>
+        <pre style="font-size:12.4px;">/*
+!/*/
+/manifests/
+!/manifests/*/
+/manifests/l/
+!/manifests/l/*/
+/Tools/
+/manifests/l/Lertaro/</pre>
+        <p style="margin-top:6px;">由 <span class="inline">set manifests/l/Lertaro Tools</span> 自动生成。</p>
+      </div>
+      <div class="card">
+        <h3>🔤 语法规则</h3>
+        <ul>
+          <li>每行一条路径，<b>支持 <span class="inline">*</span> 通配符</b></li>
+          <li><span class="inline">!</span> 开头表示<b>逻辑非</b>（排除）</li>
+          <li><span class="inline">/*</span> 根目录所有文件；<span class="inline">!/*/</span> 排除所有子目录</li>
+          <li>逐层放行：包含 <span class="inline">/manifests/</span> → 排除其下 <span class="inline">*/</span> → …→ 目标目录</li>
+        </ul>
+      </div>
+    </div>
+    <div class="grid g2" style="gap:12px; margin-top:10px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> 追加目录用 add</h3>
+        <pre><span class="k">git sparse-checkout add</span> manifests/m
+<span class="k">git checkout</span></pre>
+        <p style="margin-top:6px;">实测生效。<span class="no">set 会覆盖整份列表</span>，add 才是追加。</p>
+      </div>
+      <div class="card">
+        <h3>✏️ 手工编辑方式</h3>
+        <pre>notepad .git/info/sparse-checkout
+<span class="k">git sparse-checkout reapply</span></pre>
+        <p style="margin-top:6px;">改完 <span class="inline">reapply</span> 让规则立即生效。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 浅克隆方案 -->
+<section class="slide">
+  <div class="eyebrow">Step 2 · Shallow Clone</div>
+  <h2>更快方案：git init + 浅 fetch</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:12px;">
+      <b>官方 <span class="inline">clone --filter=blob:none</span> 仍会下载全部 38 万+ commit 与 tree。</b>更快做法：<span class="inline">git init</span> 空白仓库 + <span class="inline">fetch --depth 1</span> 只取<b>最新一次提交</b>。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div>
+        <pre><span class="k">git init</span> winget-pkgs
+<span class="k">cd</span> winget-pkgs
+
+<span class="c"># winget-pkgs 默认分支是 master</span>
+<span class="k">git branch --move</span> master
+
+<span class="k">git remote add</span> origin <span class="k">$fork</span>
+
+<span class="c"># 关键：只拉最新 1 个 commit</span>
+<span class="k">git fetch</span> --depth 1 origin master
+
+<span class="k">git sparse-checkout init</span> --cone
+<span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git checkout</span> master</pre>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card" style="border-color:rgba(74,222,128,.32)">
+          <h3><span class="ok">✔</span> 实测结论</h3>
+          <ul>
+            <li>检出仅 <span class="inline">README.md</span> + <span class="inline">Tools/</span></li>
+            <li><span class="inline">git log</span> 只有 <b>1 条</b>；add / commit 正常</li>
+          </ul>
+        </div>
+        <div class="card" style="border-color:rgba(251,113,133,.3)">
+          <h3><span class="no">✘</span> 代价：历史被截断</h3>
+          <p>浅仓库是 grafted 状态，<span class="inline">git log</span> 看不到历史；需要完整历史时补 <span class="inline">git fetch --unshallow</span>（会慢）。</p>
+        </div>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:12px; border-left-color:#6366f1;">
+      <b>两种方案取舍：</b><span class="pill cy">浅 fetch</span>最快，适合「只提交一两个包」的场景　<span class="pill">clone --filter=blob:none</span>保留完整历史，<span class="inline">rebase upstream/master</span>、回溯排查更方便。
+    </div>
+  </div>
+</section>
+
+<!-- 9 路径分隔符 -->
+<section class="slide">
+  <div class="eyebrow">Step 2 · Path Separator</div>
+  <h2>路径分隔符规范</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:12px;">
+      <b>结论：git 命令一律用正斜杠 <span class="inline">/</span>。</b>git 内部路径约定就是 <span class="inline">/</span>；反斜杠在 Git Bash / WSL / macOS 里会被当成<b>转义符</b>直接吞掉，导致路径失效。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> git 命令 → 用 <span class="inline">/</span></h3>
+        <pre><span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git add</span> manifests/l/Lertaro/Lertaro/5.9.7</pre>
+        <p style="margin-top:8px;">clone、add、sparse-checkout、ls-files……<b>所有 git 子命令都统一用 <span class="inline">/</span></b>，跨平台永远不出错。</p>
+      </div>
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘</span> mkdir 需带 <span class="inline">-p</span> 参数</h3>
+        <pre>mkdir manifests/l/Lertaro
+<span class="c">→ mkdir.cmd: No such file or directory</span>
+
+<span class="k">mkdir -p</span> manifests/l/Lertaro
+<span class="c">→ 成功</span></pre>
+        <p style="margin-top:8px;">失败原因是<b>缺 <span class="inline">-p</span></b>（Windows 的 mkdir 默认不能一次建多级目录），<b>不是斜杠的问题</b>。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:12px; border-left-color:#6366f1;">
+      <b>对照表：</b>git 命令 → <span class="inline">/</span>　·　PowerShell / CMD 的文件操作（mkdir、copy、cd）→ <span class="inline">\</span> 或 <span class="inline">/</span> 都认，但建多级目录<b>必须加 <span class="inline">-p</span></b>　·　winget 的 <span class="inline">--manifest</span> 参数 → 两种都收。
+    </div>
+  </div>
+</section>
+
+<!-- 10 续行符 -->
+<section class="slide">
+  <div class="eyebrow">Step 2 · Line Continuation</div>
+  <h2>命令行续行符</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:12px;">
+      <b>先分清两件事：</b><span class="inline">/</span> 和 <span class="inline">\</span> 是<b>路径分隔符</b>（写在路径里面）；行尾那个符号是<b>续行符</b>（表示「这条命令还没完，下一行接着」）。<b>它俩完全无关</b>，续行符用哪个只取决于你用的 shell。
+    </div>
+    <div class="grid g3" style="gap:12px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> PowerShell → 反引号 <span class="inline">`</span></h3>
+        <pre>git sparse-checkout set <span class="k">`</span>
+  manifests/l/Lertaro Tools</pre>
+        <p style="margin-top:8px;">就是键盘左上角、和 <span class="inline">~</span> 同一个键的那个。</p>
+      </div>
+      <div class="card">
+        <h3>Bash / Git Bash → <span class="inline">\</span></h3>
+        <pre>git sparse-checkout set <span class="k">\</span>
+  manifests/l/Lertaro Tools</pre>
+        <p style="margin-top:8px;">Linux / macOS / WSL 用这个。</p>
+      </div>
+      <div class="card">
+        <h3>CMD → <span class="inline">^</span></h3>
+        <pre>git sparse-checkout set <span class="k">^</span>
+  manifests/l/Lertaro Tools</pre>
+        <p style="margin-top:8px;">老式命令提示符用脱字符。</p>
+      </div>
+    </div>
+    <div class="grid g2" style="gap:14px; margin-top:12px;">
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘</span> 反引号后不可有多余字符</h3>
+        <p><span class="inline">`</span> 必须是<b>这一行的最后一个字符</b>，后面连空格都不能有，否则它就变成了普通字符，命令会被拆成两条导致报错。这也是很多人宁愿写成一行或用变量的原因。</p>
+      </div>
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> 推荐写法：不换行</h3>
+        <pre><span class="c"># 短命令直接一行</span>
+git sparse-checkout set manifests/l/Lertaro Tools
+
+<span class="c"># 长 URL 用变量（PowerShell）</span>
+<span class="k">$fork</span> = <span class="s">"https://github.com/&lt;用户名&gt;..."</span>
+git clone --filter=blob:none --no-checkout <span class="k">$fork</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 生成 manifest：在哪执行 -->
+<section class="slide">
+  <div class="eyebrow">Step 3 · Where to Run</div>
+  <h2>生成命令的执行位置</h2>
+  <div class="body">
+    <div class="hl" style="border-left-color:#22c55e; margin-bottom:12px;">
+      <b>推荐：直接在 clone 的仓库根目录执行。</b>wingetcreate 会按 <span class="inline">manifests/&lt;字母&gt;/&lt;Publisher&gt;/&lt;App&gt;/&lt;版本&gt;/</span> 规范自动生成目录树 —— 这个路径<b>恰好就是仓库要求的提交位置</b>，生成即可直接 <span class="inline">git add</span>，<b>无需再建临时目录、也无需复制</b>（已实测通过）。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div>
+        <pre><span class="c"># 装工具（只需一次）</span>
+<span class="k">winget install</span> Microsoft.WingetCreate
+
+<span class="c"># 进入 clone 好的仓库根目录</span>
+<span class="k">cd</span> D:/dev/github/winget-pkgs
+
+<span class="c"># 直接执行，产物落在规范位置</span>
+<span class="k">wingetcreate new</span> <span class="s">&lt;URL-x64&gt;</span> <span class="s">&lt;URL-arm64&gt;</span></pre>
+      </div>
+      <div class="grid g2" style="gap:12px;">
+        <div class="card"><h3>💻 终端</h3><p>PowerShell / CMD / Windows Terminal 均可。</p></div>
+        <div class="card"><h3>🪟 系统</h3><p>须 Windows 10/11，<span class="no">WSL / Linux / macOS 不可</span>。</p></div>
+        <div class="card"><h3>🔑 管理员</h3><p>本命令不需要；需提权的是 <span class="inline">winget settings</span>。</p></div>
+        <div class="card"><h3>📂 产物位置</h3><p>落在<b>当前目录</b>，也可用 <span class="inline">-o</span> 指定。</p></div>
+      </div>
+    </div>
+    <div class="grid g2" style="gap:12px; margin-top:10px;">
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘</span> 前提：cone 须已含该路径</h3>
+        <p>未 set <span class="inline">manifests/l/Lertaro</span> 则 <span class="inline">git add</span> 被拒。须<b>先 set 再生成</b>。</p>
+      </div>
+      <div class="card">
+        <h3>🅱️ 备选：独立工作目录</h3>
+        <p>需反复试错、或<b>更新已存在的包</b>时，可在独立目录生成后复制进仓库。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:10px;">
+      <b>多架构 URL 空格分隔</b>，生成同一 installer.yaml 的多条 <span class="inline">Installers</span>；<b>交互手填时用逗号</b>。最后 <b>Submit? 选 No</b>（尚未测试）。
+    </div>
+  </div>
+</section>
+
+<!-- 12 向导问答 -->
+<section class="slide">
+  <div class="eyebrow">Step 3 · Interactive Wizard</div>
+  <h2>交互式向导字段说明</h2>
+  <div class="body">
+    <div class="grid g2" style="gap:14px;">
+      <div class="card">
+        <h3>⌨️ 必填字段</h3>
+        <table class="tight">
+          <tr><th>提问</th><th>怎么答</th></tr>
+          <tr><td>PackageIdentifier</td><td><span class="inline">Publisher.App</span>，已预填，回车接受</td></tr>
+          <tr><td>PackageVersion</td><td>与安装包真实版本一致（默认语言填 <span class="inline">en-US</span>）</td></tr>
+          <tr><td>Architecture</td><td>x64 / x86 / arm64，指<b>装出来的程序</b>架构</td></tr>
+          <tr><td>Publisher / PackageName</td><td>须与「添加删除程序」中的显示一致</td></tr>
+          <tr><td>License</td><td>如 <span class="inline">MIT License</span>，须与仓库真实许可一致</td></tr>
+          <tr><td>ShortDescription</td><td>一句话，<b>≤ 256 字符</b></td></tr>
+          <tr><td>Tags 等列表字段</td><td>逐个输入，回车确认，<b>空回车</b>结束</td></tr>
+        </table>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="hl" style="border-left-color:#fbbf24;">
+          <b>「optional default locale fields? (y/n)」</b>询问是否填写<b>可选</b>本地化字段。<span class="pill">选 n</span> 跳过；<span class="pill cy">选 y</span> 逐项询问，每项<b>留空即跳过</b>。
+        </div>
+        <div class="card" style="border-color:rgba(74,222,128,.3)">
+          <h3><span class="ok">✔</span> 建议补充的字段</h3>
+          <ul>
+            <li><b>PackageUrl</b> · <b>LicenseUrl</b> · <b>Description</b></li>
+            <li><b>Tags</b> 影响 <span class="inline">winget search</span> 检索命中</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:12px;">
+      <div class="card"><h3>➡️ 后续字段</h3><p>installer 可选字段：静默开关、Scope、UpgradeBehavior、是否 portable…</p></div>
+      <div class="card"><h3>🔍 预览确认</h3><p>Review 阶段输出结果，可再次修改。</p></div>
+      <div class="card"><h3>🚀 Submit 提问</h3><p>选 y 自动发起 PR；选 n 仅保存本地。</p></div>
+    </div>
+    <div class="hl" style="margin-top:12px; border-left-color:#6366f1;">
+      <b>元数据自动补全：</b>URL 来自 GitHub Release 时加 <span class="inline">--token &lt;PAT&gt;</span> 重跑，License、ReleaseDate、ReleaseNotesUrl、PackageUrl、Tags 等会<b>自动补全</b>。
+    </div>
+  </div>
+</section>
+
+<!-- 13 Agreements -->
+<section class="slide">
+  <div class="eyebrow">Step 3 · Agreements</div>
+  <h2>Agreements 许可条款字段</h2>
+  <div class="body">
+    <div class="grid g2" style="gap:16px;">
+      <div class="card">
+        <h3>📜 Agreements 是什么</h3>
+        <p>软件安装前需要用户<b>勾选接受的许可条款 / EULA</b>。填了之后，别人 <span class="inline">winget install</span> 时会先弹出条款要用户确认，静默安装还得额外加 <span class="inline">--accept-package-agreements</span>。</p>
+        <p style="margin-top:10px;">一条 Agreement 包含三项：<b>AgreementLabel</b>（条款名称）、<b>AgreementUrl</b>（条款地址）、<b>AgreementAcceptance</b>（如何表示接受）。</p>
+      </div>
+      <div class="card">
+        <h3>🎛️ 这个菜单怎么操作</h3>
+        <ul>
+          <li><b>ADD NEW ITEM</b> —— 新增一条条款，回车后逐项填上面三个字段</li>
+          <li><b>SAVE AND EXIT</b> —— 保存当前（空的）并跳过，继续下一项</li>
+        </ul>
+        <p style="margin-top:10px;">↑↓ 方向键选择，回车确认。添完一条会回到这个菜单，可继续加或退出。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:16px;">
+      <b>绝大多数情况直接选 SAVE AND EXIT。</b>只有安装过程中真的会弹出「我同意…」勾选页的软件才需要填。MIT / 开源工具、安装器本身没有 EULA 的，填了是多余的 —— 还会给别人静默安装多设一道障碍。
+    </div>
+    <div class="hl" style="margin-top:12px; border-left-color:#6366f1;">
+      <b>同类字段处理方式：</b>后续出现的「ADD NEW ITEM / SAVE AND EXIT」式菜单（Documentations 等列表型字段相同），如无需填写则选择 SAVE AND EXIT，之后仍可手动编辑 yaml 补充。
+    </div>
+  </div>
+</section>
+
+<!-- 14 列表字段怎么填 -->
+<section class="slide">
+  <div class="eyebrow">Step 3 · List Fields</div>
+  <h2>列表型字段的填写方式</h2>
+  <div class="body">
+    <div class="grid g2" style="gap:16px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> 正确操作：一个一个输</h3>
+        <p>提示 <span class="inline">[Tags] value is:</span> 时，<b>每次只输一个</b>：</p>
+        <pre style="font-size:13.5px; margin-top:10px;">[Tags] value is: <span class="s">productivity</span>   <span class="c">↵</span>
+[Tags] value is: <span class="s">launcher</span>       <span class="c">↵  ← 再次提示，继续输</span>
+[Tags] value is: <span class="s">search</span>         <span class="c">↵</span>
+[Tags] value is:                <span class="c">↵  ← 空着回车 = 结束</span></pre>
+        <p style="margin-top:10px;"><b>关键：</b>每输一个回车，它会<b>回显已录入的列表</b>并再次提示；<b>什么都不输直接回车</b>就结束录入，进入下一项。</p>
+      </div>
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘</span> 别用逗号分隔</h3>
+        <p>一次敲一长串逗号分隔的词，会被当成<b>一个</b>标签：</p>
+        <pre style="font-size:13.5px; margin-top:10px;">Tags:
+- application-launcher,efficiency,launcher,...</pre>
+        <p style="margin-top:10px;">校验立刻炸：<span class="no">String should be no more than 40 characters</span>。</p>
+        <p style="margin-top:8px;"><b>约束：</b>每个 Tag ≤ <b>40 字符</b>，最多 <b>16 个</b>；<b>逗号不会被切开</b>。</p>
+      </div>
+    </div>
+    <div class="grid g2" style="gap:14px; margin-top:12px;">
+      <div class="card">
+        <h3>📄 生成出来的样子</h3>
+        <pre style="font-size:13px;">Tags:
+  - productivity
+  - launcher
+  - search
+  - everything
+  - spotlight</pre>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="hl" style="border-left-color:#6366f1;">
+          <b>同类字段通用：</b>Tags、Documentations、Agreements 的列表项，都是「输一个 → 回车 → 空回车结束」。
+        </div>
+        <div class="hl">
+          <b>生成完想改？</b>打开 locale yaml 改成一行一个，再 <span class="inline">winget validate</span> 复验；<span class="inline">-</span> 后有空格，缩进用纯空格。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 生成的文件 -->
+<section class="slide">
+  <div class="eyebrow">Step 3 · What You Get</div>
+  <h2>生成的产物结构</h2>
+  <div class="body">
+    <div class="grid g2" style="gap:16px;">
+      <div class="card">
+        <h3>📁 自动建好的目录树</h3>
+        <pre><span class="c"># 默认输出到「当前工作目录」下</span>
+manifests/
+└── a/
+    └── Publisher/
+        └── App/
+            └── 1.2.3/
+                ├── Publisher.App.yaml
+                ├── .installer.yaml
+                └── .locale.en-US.yaml</pre>
+        <p style="margin-top:8px;">已按仓库规范建好 <span class="inline">manifests/&lt;首字母&gt;/&lt;Publisher&gt;/&lt;App&gt;/&lt;版本&gt;/</span>。若在仓库根目录执行，<b>此路径即为提交位置，可直接 git add</b>。</p>
+      </div>
+      <div class="card">
+        <h3>📄 三个文件（多文件格式）</h3>
+        <table style="font-size:13.2px;">
+          <tr><th>文件</th><th>作用</th></tr>
+          <tr><td><span class="inline">&lt;Id&gt;.yaml</span></td><td>version：标识 + 版本 + 默认语言</td></tr>
+          <tr><td><span class="inline">&lt;Id&gt;.installer.yaml</span></td><td>installer：架构 / URL / SHA256 / 静默参数</td></tr>
+          <tr><td><span class="inline">&lt;Id&gt;.locale.en-US.yaml</span></td><td>defaultLocale：发布者 / 名称 / 许可 / 描述 / 标签</td></tr>
+        </table>
+        <p style="margin-top:10px;">文件头自动带 <span class="inline"># Created using wingetcreate</span> 和 schema 注释，<b>不要删</b>。</p>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:12px;">
+      <div class="card"><h3>➡️ 去验证</h3><p><span class="inline">winget validate --manifest &lt;版本目录&gt;</span></p></div>
+      <div class="card"><h3>➡️ 手动提交</h3><p>在仓库内生成则直接 add；独立目录生成则复制到同名位置。</p></div>
+      <div class="card"><h3>➡️ 工具代提交</h3><p>最后 <b>Submit?</b> 选 yes，自动 fork + 开 PR。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 komac 基本用法 -->
+<section class="slide">
+  <div class="eyebrow">Step 3 · Komac Basics</div>
+  <h2>komac 基本用法</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:10px;">
+      <b>定位：</b>社区维护的跨平台清单生成工具，可替代 wingetcreate。<span class="inline">new</span> 交互式新建；<span class="inline">update &lt;Id&gt; --version … --urls …</span> 按版本重生，同样产出三份清单。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div>
+        <pre><span class="c"># 一次性配置 token（存于本地配置）</span>
+<span class="k">komac token add</span> · <span class="k">komac token update</span>
+
+<span class="c"># 交互式新建</span>
+<span class="k">komac new</span>
+
+<span class="c"># 按版本重生，显式指定输出目录</span>
+<span class="k">komac update</span> &lt;Id&gt; --version &lt;版本&gt; --urls &lt;URL&gt; --output ./manifests
+
+<span class="c"># 其他常用参数</span>
+<span class="k">komac update --help</span> · <span class="k">--submit</span> · <span class="k">--dry-run</span></pre>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:9px;">
+        <div class="card"><h3>🔑 token</h3><p>本地配置持久保存，重跑无需重加；更换用 <span class="inline">token update</span>。</p></div>
+        <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>📁 --output &lt;目录&gt;</h3><p><b>唯一触发写盘的参数</b>。不带则清单只在内存中，进程退出即丢失。<span class="inline">--dry-run</span> 为纯打印，同样不落盘。</p></div>
+        <div class="card"><h3>🚀 --submit / Submit</h3><p>代你 fork、建分支、开 PR；交互提示里也会单独询问。</p></div>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:10px; border-left-color:#fbbf24;">
+      <b>与 wingetcreate 的差异：</b>wingetcreate 执行完即按规范目录落盘，生成即可 <span class="inline">git add</span>；<b>komac 默认不落盘</b>，必须显式带 <span class="inline">--output</span>，详见下页。
+    </div>
+  </div>
+</section>
+
+<!-- 17 komac 输出行为 -->
+<section class="slide">
+  <div class="eyebrow">Step 3 · Komac Output</div>
+  <h2>komac 的输出行为与执行顺序</h2>
+  <div class="body">
+    <div class="grid g2" style="gap:14px;">
+      <div>
+        <pre style="font-size:12.4px;"><span class="c">// v2.17.1 update 中的顺序（issue #1918）</span>
+<span class="k">if</span> self.dry_run {
+    print_changes(...); <span class="k">return</span> Ok(());
+}                         <span class="c">// 只打印，不写盘</span>
+
+<span class="k">let</span> submit_option = SubmitOption::prompt(...)?;
+                          <span class="c">// 选 Submit 后在此抛错</span>
+
+<span class="k">if let</span> Some(output) = self.output.as_ref() {
+    changes.write_to(...)
+}                         <span class="c">// 写盘：未执行到</span></pre>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:9px;">
+        <div class="card" style="border-color:rgba(251,113,133,.3)"><h3>① 默认不写盘</h3><p>只有显式给 <span class="inline">--output</span> 才会 <span class="inline">write_to</span>；不加则只是内存中的 changes。</p></div>
+        <div class="card" style="border-color:rgba(251,113,133,.3)"><h3>② 写盘排在提交之后</h3><p>选 Submit 后若建分支（CreateRef）失败，<span class="inline">?</span> 直接返回整个函数，后面的写盘语句没有机会执行。<b>即使带了 --output 也可能为空</b>。</p></div>
+        <div class="hl" style="border-left-color:#fbbf24;"><b>结果：</b>终端里打印了三份 YAML，磁盘上没有 manifest 文件；fork 上分支与 PR 均未创建。</div>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:10px; border-left-color:#6366f1;">
+      <b>失败后的资产盘点：</b>生成的 manifest 文件 <span class="no">未落地</span> · 终端打印的 YAML <span class="ok">可向上滚动复制</span> · <span class="inline">komac token add</span> 保存的 token <span class="ok">仍在本地配置</span> · fork 分支 / 半截 PR <span class="ok">未创建，重跑不会撞「分支已存在」</span> · 下载的安装包在临时目录，属二进制而非清单。
+    </div>
+    <div class="hl" style="margin-top:10px;">
+      <b>版本状态：</b>issue #1918 已于 2026-11-01 由 #1942 关闭；v2.17.1 之后的新版可能新增「退出并保存」类开关。执行 <span class="inline">komac update --help</span> 确认有无 <span class="inline">--exit</span> 一类参数，比在旧版中绕行更直接。
+    </div>
+  </div>
+</section>
+
+<!-- 18 komac 补救与重跑 -->
+<section class="slide">
+  <div class="eyebrow">Step 3 · Recovery</div>
+  <h2>komac 清单未落盘的补救</h2>
+  <div class="body">
+    <div class="grid g3" style="gap:12px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>① 直接复制（最省事）</h3><p>终端未关闭时向上滚动，把打印出的 version / installer / defaultLocale 三份 YAML 复制存成文件，手动放入仓库提 PR，无需重跑。</p></div>
+      <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>② 重跑并落盘</h3><p>显式带 <span class="inline">--output</span>，且<b>不带 <span class="inline">--submit</span></b>；交互提示选择 <b>Write to files / Exit</b> 一类，不选 Submit。</p></div>
+      <div class="card"><h3>③ 落盘后再提交</h3><p>文件写到 <span class="inline">./manifests/y/Yricky/proxycrab/1.2.0/</span> 后，再决定用工具提交还是手动推分支。</p></div>
+    </div>
+    <div style="margin-top:12px;">
+      <pre><span class="c"># 重跑：显式输出 + 不提交（写成单行以避免续行符问题）</span>
+<span class="k">komac update</span> Yricky.proxycrab --version 1.2.0 --urls &lt;URL&gt; --output ./manifests</pre>
+    </div>
+    <div class="hl" style="margin-top:10px; border-left-color:#fbbf24;">
+      <b>前提补充：</b>「别选 Submit、把清单存到本地」这一建议<b>必须带 <span class="inline">--output</span> 才成立</b>；否则仍是空手。<span class="inline">--dry-run</span> 同样不会生成文件。
+    </div>
+    <div class="hl" style="margin-top:10px;">
+      <b>生成结果具有确定性：</b>同一版本 + 同一组 URL → 同样的 SHA256 与字段；重跑主要开销是重新下载安装包计算哈希，清单内容与首次一致。
+    </div>
+  </div>
+</section>
+
+<!-- 19 manifest 结构 -->
+<section class="slide">
+  <div class="eyebrow">Step 4 · Structure</div>
+  <h2>多文件 manifest：最少三个 YAML</h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card">
+        <h3>📄 version.yaml</h3>
+        <ul><li>PackageIdentifier</li><li>PackageVersion</li><li>DefaultLocale</li></ul>
+      </div>
+      <div class="card">
+        <h3>🌐 defaultLocale.yaml</h3>
+        <ul><li>Publisher / PackageName</li><li>License / PackageUrl</li><li>Description / Tags / Moniker</li></ul>
+      </div>
+      <div class="card">
+        <h3>⚙️ installer.yaml</h3>
+        <ul><li>Architecture / InstallerType</li><li>InstallerUrl + Sha256</li><li>InstallerSwitches（静默参数）</li></ul>
+      </div>
+    </div>
+    <div style="margin-top:20px; display:flex; gap:16px; flex:1; min-height:0;">
+      <div style="flex:1.15;">
+        <pre style="height:100%;"><span class="c"># yaml-language-server: $schema=</span>
+<span class="c">#   https://aka.ms/winget-manifest.installer...</span>
+<span class="y">PackageIdentifier</span>: VideoLAN.VLC
+<span class="y">PackageVersion</span>: 3.0.20
+<span class="y">Installers</span>:
+  - <span class="y">Architecture</span>: x64
+    <span class="y">InstallerType</span>: exe
+    <span class="y">InstallerUrl</span>: https://.../vlc-3.0.20-win64.exe
+    <span class="y">InstallerSha256</span>: 8F4C...A1B2
+    <span class="y">InstallerSwitches</span>:
+      <span class="y">Silent</span>: /S
+      <span class="y">SilentWithProgress</span>: /S
+<span class="y">ManifestType</span>: installer
+<span class="y">ManifestVersion</span>: 1.10.0</pre>
+      </div>
+      <div style="flex:.85; display:flex; flex-direction:column; gap:14px;">
+        <div class="card" style="border-color:rgba(251,113,133,.32)">
+          <h3><span class="no">✘</span> 单文件已不被接受</h3>
+          <p>社区仓库要求提交<b>多文件</b>清单，singleton manifest 会被打回。</p>
+        </div>
+        <div class="card" style="border-color:rgba(251,191,36,.32)">
+          <h3><span class="warn">!</span> 每个文件都要带 schema 头</h3>
+          <p>文件首行必须有 <span class="inline"># yaml-language-server: $schema=...</span> 注释，并使用仓库当前支持的<b>最新 manifest 版本</b>。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 静默参数 -->
+<section class="slide">
+  <div class="eyebrow">Step 4 · Silent Install</div>
+  <h2>静默安装参数</h2>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card">
+        <h3>常见安装程序静默参数</h3>
+        <table style="font-size:14px;">
+          <tr><th>类型</th><th>典型静默参数</th></tr>
+          <tr><td>Inno Setup</td><td><span class="inline">/VERYSILENT /NORESTART</span></td></tr>
+          <tr><td>NSIS</td><td><span class="inline">/S</span></td></tr>
+          <tr><td>MSI 包壳</td><td><span class="inline">/s /v /qn</span></td></tr>
+          <tr><td>MSI</td><td><span class="inline">/quiet /qn</span>（通常自动）</td></tr>
+          <tr><td>WiX / Burn</td><td><span class="inline">/quiet /norestart</span></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>AppsAndFeaturesEntries 何时需要</h3>
+        <ul>
+          <li>安装包<b>不写</b> DisplayVersion 到注册表，且 DisplayName 或 ProductCode 中含版本号</li>
+          <li>PackageVersion 曾与注册表 DisplayVersion 不一致 → 每版都要写 DisplayVersion，否则用户陷入<b>升级死循环</b></li>
+          <li>注册表里的版本本身无法被 winget 正确排序</li>
+        </ul>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:20px;">
+      目标：装完后<b>注册表里的版本 / 发布者 / 名称</b>能与 manifest 对得上。对不上就要用 AppsAndFeaturesEntries（DisplayVersion、ProductCode、UpgradeCode、PackageFamilyName）显式声明。
+    </div>
+    <div class="hl" style="margin-top:14px; border-left-color:#6366f1;">
+      <b>版本号排序小抄：</b>自动去除非数字前缀（<span class="inline">v1.2.3</span> → <span class="inline">1.2.3</span>）· 数字优先于字符串（<span class="inline">1.2.3</span> &gt; <span class="inline">1.2.3-beta</span>）· 多段自动补零（<span class="inline">1.2</span> = <span class="inline">1.2.0</span>）。
+    </div>
+  </div>
+</section>
+
+<!-- 21 静默安装出处 -->
+<section class="slide">
+  <div class="eyebrow">Step 4 · Silent Install Policy</div>
+  <h2>静默安装要求与出处</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:10px;">
+      <b>准确表述：</b>要求的是<b>非交互模式</b>，不是「必须带某个静默参数」。允许显示进度 UI（<span class="inline">silentWithProgress</span>），但<b>不得要求用户输入</b>；需要人工点击才能装完的包会被拦下。
+    </div>
+    <div class="grid g3" style="gap:12px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3>① 官方提交期望</h3>
+        <p>Microsoft Learn《Submit your manifest to the repository》→ <b>Submission expectations</b>：</p>
+        <pre style="font-size:12.6px;">The installer supports
+non-interactive modes.</pre>
+        <p style="margin-top:6px;">当前最权威的一句话依据。</p>
+      </div>
+      <div class="card">
+        <h3>② 早期文档措辞</h3>
+        <p>Microsoft Learn《Create your package manifest》→ Tips and best practices（2020 年加入）：</p>
+        <pre style="font-size:12.6px;">All tools must support a
+silent install. If you have an
+executable that does not
+support a silent install, then
+we cannot provide that tool
+at this time.</pre>
+      </div>
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3>③ 仓库实际执行</h3>
+        <p><b>doc/Policies.md</b> 要求无人值守；<span class="inline">Interactive-Only-Installer</span> 标签是 <b>blocking issue</b>。</p>
+        <p style="margin-top:6px;"><span class="inline">labelAdded.interactiveOnlyInstaller.yml</span> 自动加 <b>Blocking-Issue</b> / <b>Needs-Author-Feedback</b> / Validation-Guide，并回复指向 winget-cli#823。<span class="inline">License-Blocks-Install</span> 同为阻断项。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:10px; border-left-color:#fbbf24;">
+      <b>易混淆点：</b><span class="inline">InstallModes: interactive</span> 是 <b>schema 合法值</b>，只描述安装器支持的模式，<b>不等于仓库会接受</b>「仅 interactive」的包。komac 探到它不代表判定失败：<span class="inline">InstallerType: nullsoft</span> 时客户端会自动补 <span class="inline">/S</span>，应确认是否同时具备 silent 模式，并检查 installer.yaml 有无 <span class="inline">InstallerSwitches.Silent</span>。
+    </div>
+  </div>
+</section>
+
+<!-- 22 ZIP portable -->
+<section class="slide">
+  <div class="eyebrow">Step 4 · Portable / ZIP</div>
+  <h2>ZIP 免安装形态与两种 PATH 行为</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:10px;">
+      <b>形态：</b><span class="inline">InstallerType: zip</span> + <span class="inline">NestedInstallerType: portable</span>，按 <span class="inline">NestedInstallerFiles</span> 为每个 exe 建命令入口（多个 exe 写多条，各配 <span class="inline">PortableCommandAlias</span>）。仅支持 zip。<b>选型：</b>纯单文件、或归档内多个 exe 但互不依赖同目录文件 → 用默认；exe 运行时需加载同目录 DLL / 资源 → 设 <span class="inline">true</span>。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> 默认：Links 里建 shim</h3>
+        <pre><span class="c"># fzf：单文件 CLI，不设该字段</span>
+NestedInstallerFiles:
+- RelativeFilePath: fzf.exe
+  PortableCommandAlias: fzf</pre>
+        <p style="margin-top:8px;"><span class="inline">WinGet\Links\fzf.exe</span> 短链接；Links 本身已在 PATH，<b>不新增条目</b>。</p>
+      </div>
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘</span> 设 true：整个目录进 PATH</h3>
+        <pre><span class="c"># Ventoy：多文件 + 同目录资源</span>
+ArchiveBinariesDependOnPath: true
+NestedInstallerFiles:
+- RelativeFilePath: ventoy-1.1.17/Ventoy2Disk.exe
+  PortableCommandAlias: Ventoy2Disk</pre>
+        <p style="margin-top:8px;">安装目录被<b>整条追加进 PATH</b>，其中所有 exe 均可直接调用。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:10px; border-left-color:#6366f1;">
+      <b>为何非设 true：</b>exe 经 symlink 启动时 <span class="inline">current_exe()</span> 返回 Links 路径，<b>找不到同目录的 DLL / 资源</b>（winget-cli#2711），表现为缺 DLL 或 <span class="inline">0xC000027B</span>。<br>
+      <b>长路径成因：</b>源码 <span class="inline">PortableFlow.cpp</span> 中目录名 = <span class="inline">packageId + "_" + source</span>，形似哈希的尾部是<b>源标识符</b>（区分不同源的同名包）。两种行为<b>互斥</b>，portable 包必然动 PATH。
+    </div>
+  </div>
+</section>
+
+<!-- 23 命令入口字段 -->
+<section class="slide">
+  <div class="eyebrow">Step 4 · Command Fields</div>
+  <h2>命令入口字段辨析</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:10px;">
+      <b>Commands / PortableCommandAlias / Moniker</b> 都叫「命令名」，但只有前两个与 <span class="inline">WinGet\Links</span> 的 shim 有关，且<b>作用范围互斥</b>。
+    </div>
+    <table style="font-size:13.2px; width:100%;">
+      <tr><th>字段</th><th>所在文件</th><th>作用</th><th>与 Links / PATH 的关系</th></tr>
+      <tr><td><span class="inline">Commands</span></td><td>installer.yaml</td><td>装后可用命令 / 别名；<span class="inline">--command</span> 搜索按它过滤</td><td><b>仅裸 portable</b> 时取 <span class="inline">Commands[0]</span> 作 shim 名，补 .exe 建 symlink（<span class="inline">--rename</span> 优先）</td></tr>
+      <tr><td><span class="inline">PortableCommandAlias</span></td><td>installer.yaml → <span class="inline">NestedInstallerFiles[]</span></td><td>zip 嵌套 portable 的别名，≤40 字符</td><td>决定每个嵌套 exe 的 shim 名；<b>此形态不看 Commands</b></td></tr>
+      <tr><td><span class="inline">Moniker</span></td><td>defaultLocale</td><td>包级短名，供 <span class="inline">winget install proxycrab</span></td><td><b>完全不碰 PATH</b></td></tr>
+      <tr><td><span class="inline">AppsAndFeaturesEntries</span></td><td>installer.yaml</td><td>ARP 注册表登记</td><td>不碰 PATH</td></tr>
+    </table>
+    <div class="hl" style="margin-top:10px; border-left-color:#6366f1;">
+      <b>非 portable 安装器（nullsoft / inno / msi / exe）：</b>winget 走传统安装流程，<b>不创建任何 Links shim</b>，装到哪、写什么卸载项由安装器自己决定。此时 <span class="inline">Commands</span> 仅是元数据，填了也不会生成 shim —— 所以 komac 那行直接回车跳过是正确的。<br>
+      <b>已知割裂：</b>winget-cli#4054 记录 <span class="inline">--command</span> 只按 Commands 过滤，导致大量用 PortableCommandAlias 的 zip 包搜不到，社区请求把两者合并。
+    </div>
+  </div>
+</section>
+
+<!-- 24 PATH 治理 -->
+<section class="slide">
+  <div class="eyebrow">Step 4 · PATH Management</div>
+  <h2>PATH 膨胀的治理</h2>
+  <div class="body">
+    <div class="hl" style="margin-bottom:10px;">
+      <b>安装时无法关闭：</b>该字段写在<b>上游 manifest</b>，客户端无开关覆盖；删掉它提交 PR 会把包弄坏。只能在使用侧治理。
+    </div>
+    <div class="grid g3" style="gap:12px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3>① 最彻底：不装</h3>
+        <p>GUI 工具、带同目录资源、不在终端敲命令 —— 直接解压到固定目录，自建快捷方式。上游若有 MSI/EXE 版更优：有 ARP 与开始菜单，<b>完全不碰 PATH</b>。</p>
+      </div>
+      <div class="card">
+        <h3>② 缩短条目</h3>
+        <p><span class="inline">--location "D:/Tools/Ventoy"</span> 绕过默认拼接；或设 <span class="inline">portablePackageUserRoot</span> 改全局根。<b>只缩短不消除</b>，仅对之后新装生效。</p>
+      </div>
+      <div class="card">
+        <h3>③ 清空条目</h3>
+        <p>移除 PATH 中的 <span class="inline">Packages</span> 条目（<b>保留 Links</b>），改用 <span class="inline">$PROFILE</span> 函数启动，<b>务必带 <span class="inline">-WorkingDirectory</span></b> 指向真实目录。</p>
+      </div>
+    </div>
+    <div class="grid g2" style="gap:14px; margin-top:10px;">
+      <div>
+        <pre><span class="c"># ③ 备份后删条目（勿用 setx，会截断）</span>
+<span class="k">$p</span> = [Environment]::GetEnvironmentVariable(<span class="s">'Path'</span>,<span class="s">'User'</span>)
+<span class="k">$p</span> | Out-File <span class="s">"$env:USERPROFILE\path-backup.txt"</span>
+<span class="k">$k</span> = <span class="k">$p</span> -split <span class="s">';'</span> | Where-Object {
+    <span class="k">$_</span> -and <span class="k">$_</span> -notmatch <span class="s">'\\WinGet\\Packages\\'</span> }
+[Environment]::SetEnvironmentVariable(<span class="s">'Path'</span>,(<span class="k">$k</span> -join <span class="s">';'</span>),<span class="s">'User'</span>)</pre>
+      </div>
+      <div>
+        <pre><span class="c"># $PROFILE 里包装，PATH 一条都不占</span>
+<span class="k">function</span> ventoy {
+  <span class="k">$d</span> = <span class="s">'D:/Tools/Ventoy'</span>
+  Start-Process <span class="s">"$d/Ventoy2Disk.exe"</span> -WorkingDirectory <span class="k">$d</span> -Verb RunAs
+}</pre>
+        <p style="margin-top:6px; font-size:13.2px;">用<b>函数而非 symlink</b>：symlink 会以 Links 为启动目录，正是上页所述故障的成因。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:10px; border-left-color:#fbbf24;">
+      <b>代价：</b>ARP / PortableIndex 不受手动改 PATH 影响 —— <span class="inline">winget upgrade</span> 会<b>把条目加回来</b>（每次升级后需重做 ③），<span class="inline">uninstall</span> 可能仅报 warning。<b>长期：</b>等上游出 MSI，或跟进 winget-cli #2711 / #5105 / #6450；PATH 逼近 2047 字符可用 <span class="inline">%WINGETP%</span> 变量嵌套急救，但属治标。
+    </div>
+  </div>
+</section>
+
+<!-- 25 别急着 Submit -->
+<section class="slide">
+  <div class="eyebrow">Step 5 · Don't Submit Yet</div>
+  <h2>提交前须完成安装测试</h2>
+  <div class="body">
+    <div class="card" style="border-color:rgba(251,113,133,.3); margin-bottom:14px;">
+      <h3><span class="no">✘</span> Submit 提问不等于可以提交</h3>
+      <p><span class="inline">Would you like to submit your manifest?</span> 选 Yes → <b>立刻帮你 fork + 开 PR</b>，<b>完全不经过安装测试</b>。<br>
+      它做的 <span class="inline">Manifest validation succeeded: True</span> <b>只是 schema 语法校验</b>（字段格式 / 长度 / 类型），<b>不等于这个包能装上</b>。</p>
+    </div>
+    <div class="grid g2" style="gap:16px;">
+      <div class="card">
+        <h3>🚦 已选择 Yes 的处理方式</h3>
+        <ul>
+          <li>浏览器 device 页面<b>直接关掉</b>，别输验证码</li>
+          <li>回终端 <b>Ctrl+C</b> 终止等待</li>
+          <li>文件早已存盘，<b>不受影响</b>，继续往下测</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🔁 测完再补交：用 submit</h3>
+        <pre><span class="c"># 不用重跑 new！直接提交已有目录</span>
+<span class="k">wingetcreate submit</span> --token &lt;PAT&gt; \
+  D:/work/manifests/l/Publisher/App/1.2.3</pre>
+        <p style="margin-top:8px;">PAT：<span class="inline">public_repo</span> 权限，classic token。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:14px;">
+      <b>真正要验的三件事（schema 验不了）：</b>① 能否<b>静默</b>装成功 · ② 装完注册表版本是否等于 PackageVersion · ③ 发布者 / 名称是否对得上 —— 接下来两页就讲怎么测。
+    </div>
+  </div>
+</section>
+
+<!-- 26 沙盒测试（首选） -->
+<section class="slide">
+  <div class="eyebrow">Step 5 · Sandbox First</div>
+  <h2>沙盒测试（推荐方式）</h2>
+  <div class="body">
+    <div class="hl" style="border-left-color:#fbbf24; margin-bottom:12px;">
+      <b>沙盒测试的必要性：</b>① 本机安装会残留文件与注册表；② 本机<b>已有运行库 / 依赖会掩盖问题</b>，本机成功不代表纯净系统可行；③ 复测需反复装卸。<b>Windows Sandbox 为一次性干净虚拟机</b>，关闭即销毁。
+    </div>
+    <div class="grid g2" style="gap:14px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> 首选：SandboxTest.ps1</h3>
+        <pre><span class="c"># 在仓库根目录执行（绝对路径亦可）</span>
+<span class="k">cd</span> D:/dev/github/winget-pkgs
+./Tools/SandboxTest.ps1 manifests/l/Lertaro/Lertaro/5.9.7</pre>
+        <ul style="margin-top:8px;">
+          <li>已 validate 过加 <span class="inline">-SkipManifestValidation</span></li>
+          <li>依赖缓存坏了加 <span class="inline">-Clean</span> 重下</li>
+          <li>日志在 <span class="inline">%TEMP%\SandboxTest</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>⚙️ 前置条件</h3>
+        <ul>
+          <li>Win10/11 <b>Pro / Enterprise / Education</b> —— <span class="no">家庭版不支持</span></li>
+          <li>AMD64、BIOS 开虚拟化、≥4GB 内存</li>
+          <li>管理员 PowerShell 启用一次（然后<b>重启</b>）：</li>
+        </ul>
+        <pre style="margin-top:6px;"><span class="c"># PowerShell 续行符是反引号 `（行尾）</span>
+Enable-WindowsOptionalFeature `
+  -FeatureName <span class="s">"Containers-DisposableClientVM"</span> `
+  -All -Online</pre>
+        <p style="margin-top:6px;">脚本位于仓库 <span class="inline">Tools/</span>，上一步已 clone。</p>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:12px; border-left-color:#6366f1;">
+      <b>参数指向哪一层：</b>指<b>包含三个 yaml 的「版本目录」</b>本身（<span class="inline">.../Lertaro/5.9.7</span>），<b>不是某个 .yaml 文件</b>，也不是 <span class="inline">Lertaro</span> / <span class="inline">l</span> 层。<span class="inline">winget validate</span>、<span class="inline">winget install --manifest</span> 同样指向此层。<br>
+      <b>判定标准：</b>沙盒输出 <span class="inline">Installation successful. Verifying package version...</span> 即通过，会校验<b>实际安装版本是否等于 PackageVersion</b>。
+    </div>
+  </div>
+</section>
+
+<!-- 27 代理环境 -->
+<section class="slide">
+  <div class="eyebrow">Step 5 · Behind a Proxy</div>
+  <h2>代理环境下的沙盒测试</h2>
+  <div class="body">
+    <div class="hl" style="border-left-color:#fbbf24; margin-bottom:12px;">
+      <b>根因（issue #457887）：</b><span class="inline">wsb list</span> / <span class="inline">wsb stop</span> / <span class="inline">WindowsSandbox</span> 等<b>本地管理命令</b>经 <b>gRPC</b> 与本机 Sandbox 服务通信，继承了指向回环代理的 <span class="inline">HTTP_PROXY</span> / <span class="inline">HTTPS_PROXY</span>，<b>HTTP/2 无法建立</b> → 表现为 <span class="no">Windows Sandbox failed to initialize</span>。<b>矛盾点：</b>宿主机下载 GitHub 依赖<b>仍需代理</b>，不能整体关掉。
+    </div>
+    <div class="grid g3" style="gap:12px;">
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> ① 本地命令剥离代理</h3>
+        <p>新增 <span class="inline">Invoke-WithoutProxyEnvironment</span>：调用前临时清空 <span class="inline">HTTP_PROXY</span> / <span class="inline">HTTPS_PROXY</span> / <span class="inline">ALL_PROXY</span>，<span class="inline">finally</span> 恢复。用于 <span class="inline">wsb list</span>、<span class="inline">wsb stop</span>、<span class="inline">WindowsSandbox</span>。</p>
+      </div>
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> ② 沙盒内改用宿主 IP</h3>
+        <p>沙盒有独立网络栈，<span class="inline">127.0.0.1:7897</span> 在沙盒内<b>不可达</b>。补丁把回环地址改写为 Hyper-V <span class="inline">vEthernet (Default Switch)</span> 的宿主 IPv4。</p>
+      </div>
+      <div class="card" style="border-color:rgba(74,222,128,.32)">
+        <h3><span class="ok">✔</span> ③ 放行 --proxy 参数</h3>
+        <p>沙盒内执行 <span class="inline">winget settings --Enable ProxyCommandLineOptions</span>，随后 <span class="inline">winget install</span> 带 <span class="inline">--proxy</span> 走宿主代理。</p>
+      </div>
+    </div>
+    <div class="grid g2" style="gap:14px; margin-top:12px;">
+      <div>
+        <pre><span class="c"># 在仓库根目录应用补丁（3way 容错）</span>
+<span class="k">git apply</span> --3way SandboxTest-proxy.patch
+
+<span class="c"># 或降低上下文匹配要求</span>
+<span class="k">git apply</span> -C1 SandboxTest-proxy.patch
+
+<span class="c"># 照常测试</span>
+./Tools/SandboxTest.ps1 manifests/l/Lertaro/Lertaro/5.9.7</pre>
+      </div>
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘</span> 切勿把改动提交进 PR</h3>
+        <p><span class="inline">Tools/</span> 属<b>非 manifest 文件</b>，与清单混入同一 PR 会被驳回。测试完务必还原，并确认 <span class="inline">git status</span> 只含 manifests 下的文件：</p>
+        <pre><span class="k">git checkout</span> -- Tools/SandboxTest.ps1</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 28 本机测试（备选） -->
+<section class="slide">
+  <div class="eyebrow">Step 5 · Fallback</div>
+  <h2>没有沙盒时的备选方案</h2>
+  <div class="body">
+    <pre><span class="k">$m</span> = <span class="s">"manifests/l/Lertaro/Lertaro/5.9.7"</span>
+
+<span class="c"># ① 开启本地清单（需管理员 shell）</span>
+<span class="k">winget settings</span> --enable LocalManifestFiles
+
+<span class="c"># ② 校验语法与结构</span>
+<span class="k">winget validate</span> --manifest <span class="k">$m</span>
+
+<span class="c"># ③ 实际安装（会装到本机）</span>
+<span class="k">winget install</span> --manifest <span class="k">$m</span>
+
+<span class="c"># ④ 核对版本 · ⑤ 测完卸载</span>
+<span class="k">winget list</span> Lertaro.Lertaro
+<span class="k">winget uninstall</span> Lertaro.Lertaro</pre>
+    <div class="grid g3" style="margin-top:16px;">
+      <div class="card"><h3>🔑 必须管理员</h3><p><span class="inline">winget settings</span> 需提权；企业管控设备可能被<b>组策略</b>拦截。</p></div>
+      <div class="card"><h3>⚠️ 会污染本机</h3><p>装完记得卸载，且<b>残留的注册表项、运行库仍在</b>，所以结论不如沙盒可信。</p></div>
+      <div class="card"><h3>🧭 四项自检</h3><p>能静默装 · 版本匹配 · 发布者匹配 · 名称匹配。</p></div>
+    </div>
+    <div class="hl" style="margin-top:14px;">
+      <b>家庭版 / 开不了虚拟化的折中：</b>用一台<b>一次性虚拟机</b>（Hyper-V、VMware、VirtualBox 快照）代替沙盒，测完回滚快照，效果等同。
+    </div>
+  </div>
+</section>
+
+<!-- 29 放文件 → commit → push → 开 PR -->
+<section class="slide">
+  <div class="eyebrow">Step 6 · Commit &amp; Pull Request</div>
+  <h2>放入文件与发起 PR</h2>
+  <div class="body">
+    <div class="grid g2" style="gap:14px;">
+      <div class="card">
+        <h3>📁 ① 目录与文件名规范</h3>
+        <pre>manifests/m/Microsoft/WinTerminal/1.6.10571.0/
+  ├─ Microsoft.WinTerminal.yaml
+  ├─ .locale.en-US.yaml
+  └─ .installer.yaml</pre>
+        <p style="margin-top:8px;">命名：<span class="inline">&lt;Id&gt;.yaml</span>（version）、<span class="inline">&lt;Id&gt;.locale.&lt;语言&gt;.yaml</span>、<span class="inline">&lt;Id&gt;.installer.yaml</span>。目录层级必须与 manifest 字段一致。</p>
+      </div>
+      <div class="card">
+        <h3>🚀 ② 提交并推送</h3>
+        <pre><span class="k">git add</span> manifests/l/Lertaro/Lertaro/5.9.7
+
+<span class="k">git commit</span> -m <span class="s">"New package: Lertaro.Lertaro version 5.9.7"</span>
+
+<span class="k">git push</span> -u origin Lertaro.Lertaro-5.9.7</pre>
+        <p style="margin-top:8px;">分支名惯例 <span class="inline">&lt;Id&gt;-&lt;版本&gt;</span>（连字符）。更新包时 commit 把 <span class="inline">New package</span> 换成 <span class="inline">New version</span>。</p>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:12px;">
+      <div class="card"><h3>🔀 ③ 网页开 PR</h3><p>push 后 GitHub 弹 <b>Compare &amp; pull request</b>；确认 base = <span class="inline">microsoft/winget-pkgs / master</span>。</p></div>
+      <div class="card"><h3>☑️ ④ 勾选自检项</h3><p>PR 模板逐项确认：已签 CLA · 无重复 PR · 已 validate · 已安装测试。</p></div>
+      <div class="card"><h3>🤖 ⑤ 也可全自动</h3><p><span class="inline">wingetcreate</span> / <b>Komac</b> 可代你 fork、建分支、开 PR。</p></div>
+    </div>
+    <div class="hl" style="margin-top:12px; border-left-color:#6366f1;">
+      <b>分支名无强制规范：</b>审核依据 <b>manifest 目录与文件名</b>，与分支名无关。wingetcreate 自动生成的格式为 <span class="inline">&lt;Id&gt;-&lt;版本&gt;</span>（连字符，末尾可带 GUID），建议保持一致；<span class="no">不宜全用点号</span>，以免与 Identifier 自身分隔符混淆。<br>
+      <b>两种提交方式：</b><span class="pill cy">A · 全自动</span>Winget-Create / Komac 代提交　<span class="pill">B · 手动 git</span>自己 fork、建分支、push、开 PR。
+    </div>
+  </div>
+</section>
+
+<!-- 30 PR 规则 -->
+<section class="slide">
+  <div class="eyebrow">Step 6 · PR Rules</div>
+  <h2>PR 规则与常见驳回原因</h2>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card" style="border-color:rgba(74,222,128,.3)">
+        <h3><span class="ok">✔ Allowed</span></h3>
+        <ul>
+          <li>一个包版本 = 一整套多文件 manifest</li>
+          <li>只含 manifest 文件</li>
+          <li>使用受支持的安装程序类型</li>
+          <li>官方、稳定、版本固定的 URL</li>
+          <li>已本地 validate + 安装测试</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(251,113,133,.3)">
+        <h3><span class="no">✘ Not Allowed</span></h3>
+        <ul>
+          <li>一个 PR 里塞两个版本</li>
+          <li>清单改动 + 其他包的改动</li>
+          <li>清单 + 拼写 / README / doc/ / 工具脚本</li>
+          <li>不加 schema 头的 YAML</li>
+          <li>用旧的 manifest 版本</li>
+        </ul>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:14px;">
+      <b>发现仓库其他问题如何处理：</b>先把 manifest PR 交完，再<b>单独开一个 PR</b>去修 README / doc / 工具 / 拼写。
+    </div>
+    <div class="hl" style="margin-top:10px; border-left-color:#fbbf24;">
+      <b>本地为测试而改的 Tools/ 必须还原：</b>如给 <span class="inline">SandboxTest.ps1</span> 打的代理补丁，仅用于本地测试。提交前执行 <span class="inline">git checkout -- Tools/SandboxTest.ps1</span>，并确认 <span class="inline">git status</span> 只含 <span class="inline">manifests/</span> 下的文件。
+    </div>
+    <div style="margin-top:16px;">
+      <span class="pill rd">一 PR 一版本</span>
+      <span class="pill rd">仅 manifest</span>
+      <span class="pill cy">带 schema 头</span>
+      <span class="pill cy">最新 manifest 版本</span>
+    </div>
+  </div>
+</section>
+
+<!-- 31 提交后 -->
+<section class="slide">
+  <div class="eyebrow">Step 6 · After Submit</div>
+  <h2>提交之后会发生什么</h2>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card">
+        <h3>🤖 自动化流水线会检查</h3>
+        <ul>
+          <li>Schema 与格式校验</li>
+          <li>URL 可达性与校验和</li>
+          <li>安全扫描（含 PUA 检测）</li>
+          <li>隔离环境内实测安装</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>⏱️ 时间线（别超时）</h3>
+        <ul>
+          <li>失败会 assign 回你，<b>7 天内</b>解决，否则自动关闭</li>
+          <li>无活动 <b>5 天</b> → 打上 <span class="inline">No-Recent-Activity</span></li>
+          <li>再过 <b>3 天</b>仍无动静 → PR 被自动关闭</li>
+          <li>查错看 <span class="inline">ValidationFailureGuide.md</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:20px;">
+      <b>审核人：</b>由 Windows 程序包管理器管理员和社区 moderator 审阅；Microsoft 保留以任何理由拒绝提交的权利。
+    </div>
+    <div class="hl" style="margin-top:14px; border-left-color:#6366f1;">
+      <b>合并后：</b>清单进入面向公众的 Windows 程序包管理器源，通常<b>一两天内</b>用户就能 <span class="inline">winget install</span> 到你贡献的软件。注意区分「GitHub 开源仓库里的清单」和「面向公众的 winget 源」——两者不是一回事。
+    </div>
+  </div>
+</section>
+
+<!-- 32 速查 -->
+<section class="slide">
+  <div class="eyebrow">Cheat Sheet</div>
+  <h2>命令速查卡（完整版）</h2>
+  <div class="body">
+    <div class="grid g2" style="gap:14px;">
+      <div>
+        <pre><span class="c"># ① 装工具 + 网页 Fork（Windows 终端）</span>
+<span class="k">winget install</span> Microsoft.WingetCreate
+
+<span class="c"># ② 克隆自己的 fork（拿到 Tools/）</span>
+<span class="k">$fork</span> = <span class="s">"https://github.com/&lt;用户名&gt;/winget-pkgs.git"</span>
+<span class="k">git clone</span> --filter=blob:none --no-checkout <span class="k">$fork</span>
+<span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git checkout</span>
+<span class="k">git switch -c</span> Lertaro.Lertaro-5.9.7
+
+<span class="c"># ③ 生成清单（cd 到工作目录）</span>
+<span class="k">cd</span> &lt;clone 的仓库根目录&gt;
+<span class="k">wingetcreate new</span> &lt;URL-x64&gt; &lt;URL-arm64&gt;
+<span class="c"># 备选：komac new（须带 --output 才落盘）</span>
+<span class="c"># → manifests/a/Publisher/App/1.2.3/ 三个 yaml</span></pre>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <pre><span class="c"># ④ 沙箱里测（推荐，用刚 clone 的 Tools）</span>
+<span class="k">cd</span> &lt;fork&gt;/Tools
+./SandboxTest.ps1 <span class="s">&lt;版本目录&gt;</span>
+
+<span class="c"># ⑤ 本机备选（管理员）</span>
+<span class="k">winget settings</span> --enable LocalManifestFiles
+<span class="k">winget install</span> --manifest &lt;目录&gt;
+
+<span class="c"># ⑥ 放文件 → 提交 → 推送 → 开 PR</span>
+<span class="k">git add</span> manifests/&lt;...&gt;
+<span class="k">git commit</span> -m <span class="s">"New package: &lt;Id&gt; version &lt;版本&gt;"</span>
+<span class="k">git push</span> -u origin &lt;分支名&gt;</pre>
+        <div class="card">
+          <h3>🔗 关键文档</h3>
+          <p style="font-size:13.2px;">README · CONTRIBUTING · Authoring.md · FirstContribution.md · ValidationFailureGuide.md · Policies.md</p>
+        </div>
+      </div>
+    </div>
+    <div class="hl" style="margin-top:12px;">
+      <b>首次提交决策树（简版）：</b>无重复 PR → 已 fork 并 clone → 只有一个版本 → 无非 manifest 文件 → URL 稳定官方 → 能静默安装 → 沙箱测试通过 → 放对目录提交 → 盯 label。任何一环「否」，先修它。
+    </div>
+  </div>
+</section>
+
+<!-- 33 收尾 -->
+<section class="slide cover">
+  <div class="eyebrow">Ready to Ship</div>
+  <h1>开始你的<br>第一次提交</h1>
+  <div class="hero-line"></div>
+  <div class="sub">首次跑通完整流程后，后续版本更新仅需数分钟。流程熟练后可申请成为社区 moderator，参与 PR 审核。</div>
+  <div class="meta">
+    <div><b>校验失败处理</b>查 ValidationFailureGuide</div>
+    <div><b>审核未通过</b>7 天内可反复修正</div>
+    <div><b>仓库</b>github.com/microsoft/winget-pkgs</div>
+  </div>
+</section>
+
+</div></div>
+
+<div id="overlay"></div>
+
+<aside id="toc">
+  <div class="toc-head">
+    <div><h3 id="tocTitle">目录</h3><span id="tocCount">33 页 · 6 个步骤</span></div>
+    <button id="tocClose" title="关闭">✕</button>
+  </div>
+  <div class="toc-list" id="tocList"></div>
+</aside>
+
+<div class="pop" id="helpPop">
+  <button class="x" data-close="1">✕</button>
+  <h3 id="helpTitle">快捷键</h3>
+  <div class="kv" id="helpBody"></div>
+</div>
+
+<div class="pop" id="wallPop">
+  <button class="x" data-close="1">✕</button>
+  <div class="wall-head">
+    <h3 id="wallTitle">目录墙</h3>
+    <div class="tip" id="wallTip">点击卡片跳转 · Esc 关闭</div>
+  </div>
+  <div class="wall-scroll" id="wallScroll"></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="bar">
+  <button id="tocBtn" title="目录 (T)">☰</button>
+  <span id="stepTag">Overview</span>
+  <span class="sep"></span>
+  <button id="first" title="首页 (Home)">«</button>
+  <button id="prev" title="上一页 (←)">‹</button>
+  <span id="pg" title="点击输入页码">1 / 33</span>
+  <button id="next" title="下一页 (→)">›</button>
+  <button id="last" title="末页 (End)">»</button>
+  <span class="sep"></span>
+  <div id="dots"></div>
+  <span class="sep"></span>
+  <div class="langsw">
+    <button id="langZh" title="切换为中文">中</button>
+    <button id="langEn" title="Switch to English">EN</button>
+  </div>
+  <button id="helpBtn" title="快捷键 (?)">?</button>
+  <button id="fsBtn" title="全屏 (F)">⛶</button>
+</div>
+<div id="hint">← → 翻页 · T 目录 · L 语言 · F 全屏 · ? 帮助</div>
+
+<script>
+const _P1 = /* EN 1-11 */
+[
+{
+ e:"Windows Package Manager · Community Repository",
+ t:"Contributing a New Package<br>to winget-pkgs",
+ sub:"Write a valid manifest, pass schema validation and an install test, open a PR — and make the package discoverable via <span class='inline'>winget install</span>.",
+ meta:"<div><b>Core action</b>Author YAML manifests + open a PR</div><div><b>Key tools</b>Winget-Create / Komac</div><div><b>Timeline</b>~30 min to author; review takes days</div>"
+},
+{
+ e:"Overview",
+ t:"Linear Workflow",
+ b:`<div class="flow">
+  <div class="step"><span class="ic">1️⃣</span><span class="t">Eligibility</span><span class="d">Step 1<br>P3–4</span></div><span class="arrow">›</span>
+  <div class="step"><span class="ic">2️⃣</span><span class="t">Prepare Repo</span><span class="d">Step 2<br>P5–10</span></div><span class="arrow">›</span>
+  <div class="step"><span class="ic">3️⃣</span><span class="t">Generate</span><span class="d">Step 3<br>P11–18</span></div><span class="arrow">›</span>
+  <div class="step"><span class="ic">4️⃣</span><span class="t">Review YAML</span><span class="d">Step 4<br>P19–24</span></div><span class="arrow">›</span>
+  <div class="step"><span class="ic">5️⃣</span><span class="t">Sandbox Test</span><span class="d">Step 5<br>P25–28</span></div><span class="arrow">›</span>
+  <div class="step"><span class="ic">6️⃣</span><span class="t">Open PR</span><span class="d">Step 6<br>P29–31</span></div>
+</div>
+<div class="hl" style="margin-top:18px;"><b>Order:</b> Fork + clone + sparse-checkout → <span class="inline">wingetcreate new &lt;URL&gt;</span> → review YAML → sandbox install test → place files → push → open PR → watch labels.<br><span class="no">Do not reorder:</span> without a clone there is no <span class="inline">Tools/SandboxTest.ps1</span> to test with; submitting before an install test is likely to be rejected.</div>
+<div class="grid g3" style="margin-top:16px;">
+  <div class="card"><h3>🎯 One PR, one version</h3><p>Exactly one complete manifest set for one version of one package.</p></div>
+  <div class="card"><h3>📄 Manifests only</h3><p>README, doc/, spelling and tool changes belong in a separate PR.</p></div>
+  <div class="card"><h3>🔒 Stable official URL</h3><p>Version-pinned publisher URL. <span class="no">No</span> floating /latest links.</p></div>
+</div>`
+},
+{
+ e:"Step 1 · Prerequisites",
+ t:"Eligibility & Prerequisites",
+ b:`<div class="grid g2">
+  <div class="card" style="border-color:rgba(74,222,128,.3)"><h3><span class="ok">✔</span> Required</h3><ul>
+    <li>A GitHub account</li>
+    <li>A supported installer type (MSIX / MSI / EXE / ZIP …)</li>
+    <li><b>Non-interactive install</b> — progress UI is fine, user input is not</li>
+    <li>An <b>official, stable, version-pinned</b> download URL</li>
+  </ul></div>
+  <div class="card" style="border-color:rgba(251,113,133,.3)"><h3><span class="no">✘</span> Not accepted</h3><ul>
+    <li>Script installers (.ps1 / .bat)</li><li>Font packages</li>
+    <li>Standalone/green executables (early policy — portable is now supported separately)</li>
+    <li>Installers that require user interaction</li>
+  </ul></div>
+</div>
+<div class="hl" style="margin-top:20px;"><b>CLA:</b> the CLA bot prompts on your first PR; sign once and it applies to all Microsoft open-source repos.</div>`
+},
+{
+ e:"Step 1 · Avoid Duplicates",
+ t:"Check for Duplicates First",
+ b:`<div class="hl" style="margin-bottom:14px;"><b>Check all three before starting.</b> An existing package or an open PR for the same version means the work is wasted.</div>
+<div class="grid g3">
+  <div class="card"><h3>① Local client</h3><pre><span class="k">winget search</span> &lt;name&gt;</pre></div>
+  <div class="card"><h3>② Repository</h3><p>Search <span class="inline">PackageIdentifier</span> in microsoft/winget-pkgs, and check the manifests tree.</p></div>
+  <div class="card"><h3>③ Open PRs</h3><p>Search PRs for the same identifier <b>and version</b>. One PR per package version.</p></div>
+</div>
+<div class="hl" style="margin-top:14px; border-left-color:#fbbf24;"><b>Also verify:</b> the installer URL is reachable, the publisher is the official source, and the licence allows redistribution.</div>`
+},
+{
+ e:"Step 2 · Fork &amp; Clone",
+ t:"Fork and Clone",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>Clone your own fork, not upstream.</b> You have no write access to microsoft/winget-pkgs, so pushing upstream is rejected. This step must come <b>before</b> testing: the sandbox script lives in the repo's <span class="inline">Tools/</span> directory.</div>
+<div class="grid g2" style="gap:14px;">
+  <div><pre><span class="c"># 1. Click Fork on GitHub, then:</span>
+<span class="k">$fork</span> = <span class="s">"https://github.com/&lt;user&gt;/winget-pkgs.git"</span>
+<span class="k">git clone</span> --filter=blob:none --no-checkout <span class="k">$fork</span>
+<span class="k">cd</span> winget-pkgs
+<span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git checkout</span></pre></div>
+  <div><pre><span class="c"># 2. Dedicated branch (hyphen, not dots)</span>
+<span class="k">git switch -c</span> Lertaro.Lertaro-5.9.7
+
+<span class="c"># 3. Keep in sync later</span>
+<span class="k">git remote add</span> upstream &lt;upstream-url&gt;
+<span class="k">git fetch</span> upstream master</pre></div>
+</div>
+<div class="hl" style="margin-top:12px; border-left-color:#6366f1;"><b>Why the flags:</b> <span class="inline">--filter=blob:none</span> skips historical blobs; <span class="inline">--no-checkout</span> avoids checking out everything. Combined with sparse-checkout this turns hundreds of MB into a few hundred KB. <span class="inline">git checkout</span> is still required even for an empty tree — it builds the index so <span class="inline">git add</span> works.</div>`
+},
+{
+ e:"Step 2 · Sparse Checkout",
+ t:"Sparse Checkout",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>It is a local filter only.</b> It tells git which directories to materialize on disk. It creates nothing on the remote — a publisher folder that does not exist yet is the normal case for a first submission.</div>
+<div class="grid g2" style="gap:14px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> First submission is fine</h3><pre><span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git checkout</span>          <span class="c"># tree is empty</span>
+<span class="k">mkdir -p</span> manifests/l/Lertaro
+<span class="k">git add</span> manifests/l/Lertaro/Lertaro/5.9.7/</pre><p style="margin-top:6px;">You create the directory locally; it appears on the remote only after push.</p></div>
+  <div class="card" style="border-color:rgba(251,113,133,.3)"><h3><span class="no">✘</span> Path must be inside the cone</h3><p>Adding files outside the sparse-checkout definition is rejected:</p><pre>paths ... exist outside of your
+sparse-checkout definition</pre><p style="margin-top:6px;">Set the cone <b>before</b> <span class="inline">git add</span>, or use <span class="inline">git add --sparse</span>.</p></div>
+</div>
+<div class="hl" style="margin-top:12px; border-left-color:#fbbf24;"><b>Include Tools:</b> you need <span class="inline">Tools/SandboxTest.ps1</span> for testing. Requires Git 2.37.0+; older versions need manual <span class="inline">.git/info/sparse-checkout</span> editing.</div>`
+},
+{
+ e:"Step 2 · Config File",
+ t:"The Sparse-Checkout Config File",
+ b:`<div class="hl" style="margin-bottom:12px;"><b><span class="inline">init</span> / <span class="inline">set</span> just write a text file.</b> Editing <span class="inline">.git/info/sparse-checkout</span> by hand is fully equivalent.</div>
+<div class="grid g2" style="gap:14px;">
+  <div><pre><span class="c"># Cone-mode content generated by</span>
+<span class="c"># set manifests/l/Lertaro Tools</span>
+/*
+!/*/
+/manifests/
+!/manifests/*/
+/manifests/l/
+!/manifests/l/*/
+/Tools/
+/manifests/l/Lertaro/</pre></div>
+  <div class="card"><h3>Reading the pattern</h3><p>Each level is allowed one step at a time: allow root files → exclude all subdirectories → allow <span class="inline">/manifests/</span> → exclude its children → … down to the target.</p><p style="margin-top:8px;"><span class="inline">!</span> = negation, <span class="inline">*</span> = wildcard.</p></div>
+</div>
+<div class="hl" style="margin-top:12px; border-left-color:#6366f1;"><b>Append, do not overwrite:</b> use <span class="inline">git sparse-checkout add manifests/m</span> to add a directory. <span class="inline">set</span> replaces the entire list.</div>`
+},
+{
+ e:"Step 2 · Shallow Clone",
+ t:"Faster: git init + Shallow Fetch",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>Faster than the official clone command.</b> <span class="inline">--filter=blob:none</span> still downloads the full commit and tree history; <span class="inline">--depth 1</span> fetches only the latest commit.</div>
+<div><pre><span class="k">git init</span> winget-pkgs
+<span class="k">cd</span> winget-pkgs
+<span class="k">git branch --move</span> master
+<span class="k">git remote add</span> origin <span class="k">$fork</span>
+<span class="k">git fetch --depth 1</span> origin master
+<span class="k">git sparse-checkout init</span> --cone
+<span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git checkout</span> master</pre></div>
+<div class="grid g2" style="margin-top:12px; gap:14px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> Shallow fetch</h3><p>Fastest for one-off submissions. Result: README + Tools only, one commit in the log; add / commit work normally.</p></div>
+  <div class="card"><h3>Full-history clone</h3><p>Use when you need <span class="inline">rebase upstream/master</span> or history. Repo is grafted while shallow; <span class="inline">git fetch --unshallow</span> restores it (slow).</p></div>
+</div>`
+},
+{
+ e:"Step 2 · Path Separator",
+ t:"Path Separator Conventions",
+ b:`<div class="grid g2" style="gap:14px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> Git commands use /</h3><pre><span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git add</span> manifests/l/Lertaro/Lertaro/5.9.7/</pre><p style="margin-top:8px;">Git's internal path convention is <span class="inline">/</span>. A backslash is treated as an escape character in Bash / WSL / macOS.</p></div>
+  <div class="card"><h3>Shell file operations</h3><p>PowerShell / CMD accept either separator, but creating nested directories needs <span class="inline">-p</span>:</p><pre><span class="k">mkdir</span> manifests/l/Lertaro
+<span class="c"># fails: parent does not exist</span>
+<span class="k">mkdir -p</span> manifests/l/Lertaro
+<span class="c"># works</span></pre></div>
+</div>
+<div class="hl" style="margin-top:14px; border-left-color:#fbbf24;"><b>The real cause of that error</b> is the missing <span class="inline">-p</span>, not the separator. <span class="inline">winget --manifest</span> accepts both forms.</div>`
+},
+{
+ e:"Step 2 · Line Continuation",
+ t:"Line Continuation Characters",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>A trailing symbol is a continuation marker, not part of the path.</b> It means "the command continues on the next line" and depends only on the shell.</div>
+<div class="grid g3" style="gap:12px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>PowerShell</h3><pre>git sparse-checkout set <span class="k">\`</span>
+  manifests/l/Lertaro Tools</pre><p style="margin-top:6px;">Backtick. Must be the very last character — not even a trailing space.</p></div>
+  <div class="card"><h3>Bash / WSL / macOS</h3><pre>git sparse-checkout set <span class="k">\\</span>
+  manifests/l/Lertaro Tools</pre><p style="margin-top:6px;">Backslash.</p></div>
+  <div class="card"><h3>CMD</h3><pre>git sparse-checkout set <span class="k">^</span>
+  manifests/l/Lertaro Tools</pre><p style="margin-top:6px;">Caret.</p></div>
+</div>
+<div class="hl" style="margin-top:12px;"><b>Practical advice:</b> keep commands on one line, or store long values in a variable. Most commands in this deck are single-line and can be copied directly.</div>`
+},
+{
+ e:"Step 3 · Where to Run",
+ t:"Where to Run the Generator",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>Run it in the root of the cloned repository.</b> The generator writes to <span class="inline">manifests/&lt;letter&gt;/&lt;Publisher&gt;/&lt;App&gt;/&lt;Version&gt;/</span> — exactly the path the repository requires — so the files are ready for <span class="inline">git add</span>. No temp directory, no copying.</div>
+<div class="grid g2" style="gap:14px;">
+  <div><pre><span class="c"># Windows PowerShell / CMD / Terminal</span>
+<span class="k">winget install</span> Microsoft.WingetCreate
+<span class="k">cd</span> D:/dev/github/winget-pkgs
+<span class="k">wingetcreate new</span> &lt;URL-x64&gt; &lt;URL-arm64&gt;</pre><p style="margin-top:8px;">Multiple URLs are space-separated on the command line (comma-separated in the interactive prompt).</p></div>
+  <div class="card"><h3>Environment notes</h3><ul>
+    <li>Windows 10/11 only — wingetcreate is not available on WSL / Linux / macOS. Use <b>Komac</b> for cross-platform work.</li>
+    <li>No admin rights needed to generate. Elevation is only needed later for <span class="inline">LocalManifestFiles</span>.</li>
+    <li>Output lands in the current directory; use <span class="inline">-o &lt;dir&gt;</span> to override.</li>
+    <li>Prerequisite: the sparse-checkout cone already includes <span class="inline">manifests/l/Lertaro</span>.</li>
+  </ul></div>
+</div>
+<div class="hl" style="margin-top:12px; border-left-color:#fbbf24;"><b>Use a separate directory only</b> for repeated experiments, or when updating an existing package and you want to avoid overwriting files.</div>`
+}
+];
+const _P2 = /* EN 12-22 */
+[
+{
+ e:"Step 3 · Interactive Wizard",
+ t:"Interactive Wizard Fields",
+ b:`<div class="hl" style="margin-bottom:10px;">Required fields come first: <span class="inline">PackageIdentifier</span>, <span class="inline">PackageVersion</span>, <span class="inline">DefaultLocale</span>, <span class="inline">Architecture</span>, <span class="inline">Publisher</span>, <span class="inline">PackageName</span>, <span class="inline">License</span>, <span class="inline">ShortDescription</span>. Press ENTER to accept each default.</div>
+<table class="tight">
+  <tr><th>Prompt</th><th>Answer</th></tr>
+  <tr><td>Moniker</td><td>Short lowercase command alias, e.g. <span class="inline">lertaro</span>. Optional, but improves <span class="inline">winget install lertaro</span>.</td></tr>
+  <tr><td>Tags</td><td><b>Enter one at a time.</b> Type a tag → ENTER → the prompt repeats → next tag. <b>Empty ENTER ends the list.</b> Commas are <span class="no">not</span> separators here.</td></tr>
+  <tr><td>Optional locale fields?</td><td>Answer <b>y</b> and add PackageUrl / LicenseUrl / Description / Tags. Blank ENTER skips a field.</td></tr>
+  <tr><td>Later prompts</td><td>Installer switches, Scope, UpgradeBehavior, Agreements, Documentations, Icons, then Review → Submit.</td></tr>
+</table>
+<div class="hl" style="margin-top:10px; border-left-color:#6366f1;"><b>Use <span class="inline">--token &lt;PAT&gt;</span></b> with a GitHub Release URL: licence, description, release date, URLs and tags are filled in automatically, halving the prompts. Store it once with <span class="inline">wingetcreate token</span>.</div>`
+},
+{
+ e:"Step 3 · Agreements",
+ t:"The Agreements Field",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>Agreements = licence terms the user must accept before installation.</b> For an MIT-licensed tool whose installer has no EULA page, choose <span class="inline">SAVE AND EXIT</span> and skip it.</div>
+<div class="grid g2" style="gap:14px;">
+  <div class="card" style="border-color:rgba(251,113,133,.3)"><h3><span class="no">✘</span> Why skip</h3><p>Filling it forces every user to accept a prompt, and silent installs need an extra <span class="inline">--accept-package-agreements</span>. An open-source tool with no EULA gains nothing.</p></div>
+  <div class="card"><h3>When to fill it</h3><p>Only if the installer really shows an "I agree" page. Choose <span class="inline">ADD NEW ITEM</span> and supply AgreementLabel / AgreementUrl / AgreementAcceptance.</p></div>
+</div>
+<div class="hl" style="margin-top:12px;"><b>General rule:</b> any <span class="inline">ADD NEW ITEM / SAVE AND EXIT</span> menu (Documentations, Icons, Agreements …) uses ↑↓ + ENTER. Skip when not needed — everything can be added to the YAML afterwards.</div>`
+},
+{
+ e:"Step 3 · List Fields",
+ t:"Filling List-Type Fields",
+ b:`<div class="hl" style="margin-bottom:10px;"><b>Tags is a repeating prompt, not a comma-separated list.</b> Each entry is collected separately; an empty ENTER ends the loop.</div>
+<div class="grid g2" style="gap:14px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> Correct</h3><pre>[Tags] value is: productivity  ↵
+[Tags] value is: launcher      ↵
+[Tags] value is: search        ↵
+[Tags] value is:               ↵
+<span class="c"># empty = done</span></pre><p style="margin-top:8px;">Generated YAML: one <span class="inline">-</span> line per tag.</p></div>
+  <div class="card" style="border-color:rgba(251,113,133,.3)"><h3><span class="no">✘</span> Wrong</h3><pre>[Tags] value is: search,launcher,productivity</pre><p style="margin-top:8px;">The whole string becomes <b>one</b> tag and fails schema validation: each tag must be ≤ 40 characters.</p></div>
+</div>
+<div class="hl" style="margin-top:10px; border-left-color:#fbbf24;"><b>Same interaction applies</b> to other list-type fields. Multiple <b>installer URLs</b> are different: space-separated on the command line, comma-separated in the prompt.</div>`
+},
+{
+ e:"Step 3 · What You Get",
+ t:"Generated Output",
+ b:`<div class="grid g2" style="gap:14px;">
+  <div><pre>manifests/
+└── a/
+    └── Publisher/
+        └── App/
+            └── 1.2.3/
+                ├── Publisher.App.yaml
+                ├── .installer.yaml
+                └── .locale.en-US.yaml</pre><p style="margin-top:8px;">Generated in the repository layout, so it is <b>already in the submission path</b> and can be added directly with <span class="inline">git add</span>.</p></div>
+  <div class="card"><h3>📄 Three files</h3><table style="font-size:13.2px;">
+    <tr><th>File</th><th>Content</th></tr>
+    <tr><td><span class="inline">&lt;Id&gt;.yaml</span></td><td>version: id + version + default locale</td></tr>
+    <tr><td><span class="inline">&lt;Id&gt;.installer.yaml</span></td><td>installer: arch / URL / SHA256 / switches</td></tr>
+    <tr><td><span class="inline">&lt;Id&gt;.locale.en-US.yaml</span></td><td>defaultLocale: publisher / name / licence / tags</td></tr>
+  </table><p style="margin-top:10px;">The generated <span class="inline"># Created using wingetcreate</span> header and schema comment must be kept.</p></div>
+</div>
+<div class="grid g3" style="margin-top:12px;">
+  <div class="card"><h3>➡️ Validate</h3><p><span class="inline">winget validate --manifest &lt;version-dir&gt;</span></p></div>
+  <div class="card"><h3>➡️ Commit manually</h3><p>Already in place — just add. A temp directory would need copying.</p></div>
+  <div class="card"><h3>➡️ Tool submits</h3><p>Answer <b>yes</b> to the final Submit? prompt to auto-open a PR.</p></div>
+</div>`
+},
+{
+ e:"Step 3 · Komac Basics",
+ t:"Komac Basics",
+ b:`<div class="hl" style="margin-bottom:10px;"><b>Community-maintained, cross-platform alternative to wingetcreate.</b> <span class="inline">new</span> creates interactively; <span class="inline">update &lt;Id&gt; --version … --urls …</span> regenerates a version. Both produce the same three manifests.</div>
+<div class="grid g2" style="gap:14px;">
+  <div><pre><span class="c"># Configure token once (stored locally)</span>
+<span class="k">komac token add</span> · <span class="k">komac token update</span>
+
+<span class="c"># Interactive creation</span>
+<span class="k">komac new</span>
+
+<span class="c"># Regenerate, with explicit output directory</span>
+<span class="k">komac update</span> &lt;Id&gt; --version &lt;ver&gt; --urls &lt;URL&gt; --output ./manifests
+
+<span class="c"># Other flags</span>
+<span class="k">komac update --help</span> · <span class="k">--submit</span> · <span class="k">--dry-run</span></pre></div>
+  <div style="display:flex; flex-direction:column; gap:9px;">
+    <div class="card"><h3>🔑 token</h3><p>Persisted in local config; no need to re-add. Use <span class="inline">token update</span> to replace.</p></div>
+    <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>📁 --output &lt;dir&gt;</h3><p><b>The only flag that writes files.</b> Without it, manifests exist only in memory and are lost on exit. <span class="inline">--dry-run</span> is print-only as well.</p></div>
+    <div class="card"><h3>🚀 --submit / Submit</h3><p>Forks, creates a branch and opens a PR; also offered as an interactive prompt.</p></div>
+  </div>
+</div>
+<div class="hl" style="margin-top:10px; border-left-color:#fbbf24;"><b>Key difference from wingetcreate:</b> wingetcreate writes files immediately into the standard tree; <b>komac does not write by default</b> — see next page.</div>`
+},
+{
+ e:"Step 3 · Komac Output",
+ t:"Komac Output Behaviour",
+ b:`<div class="grid g2" style="gap:14px;">
+  <div><pre style="font-size:12.4px;"><span class="c">// v2.17.1 update order (issue #1918)</span>
+<span class="k">if</span> self.dry_run {
+    print_changes(...); <span class="k">return</span> Ok(());
+}                         <span class="c">// print only</span>
+
+<span class="k">let</span> submit_option = SubmitOption::prompt(...)?;
+                          <span class="c">// throws if Submit fails</span>
+
+<span class="k">if let</span> Some(output) = self.output.as_ref() {
+    changes.write_to(...)
+}                         <span class="c">// never reached</span></pre></div>
+  <div style="display:flex; flex-direction:column; gap:9px;">
+    <div class="card" style="border-color:rgba(251,113,133,.3)"><h3>① No write by default</h3><p>Only an explicit <span class="inline">--output</span> triggers <span class="inline">write_to</span>; otherwise the changes stay in memory.</p></div>
+    <div class="card" style="border-color:rgba(251,113,133,.3)"><h3>② Write comes after submit</h3><p>If branch creation (CreateRef) fails after choosing Submit, <span class="inline">?</span> returns the whole function — <b>even with --output, the directory may be empty</b>.</p></div>
+    <div class="hl" style="border-left-color:#fbbf24;"><b>Result:</b> YAML printed in the terminal, no files on disk, no branch or PR on the fork.</div>
+  </div>
+</div>
+<div class="hl" style="margin-top:10px; border-left-color:#6366f1;"><b>What survives:</b> printed YAML (scroll up and copy) · token in local config · clean fork with no branch, so a rerun will not collide · downloaded installer in temp (binary, not a manifest).</div>
+<div class="hl" style="margin-top:10px;"><b>Version note:</b> issue #1918 was closed by #1942 on 2026-11-01. Newer builds may add an "exit and save" option — run <span class="inline">komac update --help</span> and check for a flag such as <span class="inline">--exit</span>.</div>`
+},
+{
+ e:"Step 3 · Recovery",
+ t:"Recovering Lost Komac Manifests",
+ b:`<div class="grid g3" style="gap:12px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>① Copy from terminal</h3><p>If the window is still open, scroll up, copy the three printed YAML blocks into files and submit manually. No rerun needed.</p></div>
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>② Rerun with output</h3><p>Pass <span class="inline">--output</span> explicitly and <b>omit <span class="inline">--submit</span></b>. Choose <b>Write to files / Exit</b> in the prompt, never Submit.</p></div>
+  <div class="card"><h3>③ Submit afterwards</h3><p>Files land in <span class="inline">./manifests/y/Yricky/proxycrab/1.2.0/</span>; then decide between tool submission and a manual push.</p></div>
+</div>
+<div style="margin-top:12px;"><pre><span class="c"># Rerun: explicit output, no submit (single line)</span>
+<span class="k">komac update</span> Yricky.proxycrab --version 1.2.0 --urls &lt;URL&gt; --output ./manifests</pre></div>
+<div class="hl" style="margin-top:10px; border-left-color:#fbbf24;"><b>Important:</b> "do not choose Submit, save locally" only works <b>with <span class="inline">--output</span></b>. <span class="inline">--dry-run</span> never produces files.</div>
+<div class="hl" style="margin-top:10px;"><b>Generation is deterministic:</b> same version + same URLs → same SHA256 and fields. A rerun only re-downloads the installer to hash it again.</div>`
+},
+{
+ e:"Step 4 · Structure",
+ t:"Multi-File Manifests: Three YAMLs",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>The community repository does not accept the singleton format.</b> Every version needs three files, each with a <span class="inline"># yaml-language-server: $schema=…</span> header pointing at the current schema version.</div>
+<div class="grid g3" style="gap:12px;">
+  <div class="card"><h3>① version</h3><pre>PackageIdentifier: Lertaro.Lertaro
+PackageVersion: 5.9.7
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.12.0</pre></div>
+  <div class="card"><h3>② installer</h3><pre>InstallerType: inno
+Installers:
+- Architecture: x64
+  InstallerUrl: https://…
+  InstallerSha256: 97E3…</pre></div>
+  <div class="card"><h3>③ defaultLocale</h3><pre>Publisher: Lertaro
+PackageName: Lertaro
+License: MIT License
+ShortDescription: …
+Moniker: lertaro</pre></div>
+</div>
+<div class="hl" style="margin-top:12px; border-left-color:#fbbf24;"><b>Identifier, version, directory and file names must agree exactly</b> — including case. <span class="inline">PackageIdentifier</span> with a dot creates an extra directory level, so avoid dots inside the app name.</div>`
+},
+{
+ e:"Step 4 · Silent Install",
+ t:"Silent Install Switches",
+ b:`<div class="grid g2">
+  <div class="card"><h3>Common silent switches</h3><table style="font-size:14px;">
+    <tr><th>Type</th><th>Typical switches</th></tr>
+    <tr><td>Inno Setup</td><td><span class="inline">/VERYSILENT /NORESTART</span></td></tr>
+    <tr><td>NSIS</td><td><span class="inline">/S</span></td></tr>
+    <tr><td>MSI wrapper</td><td><span class="inline">/s /v /qn</span></td></tr>
+    <tr><td>MSI</td><td><span class="inline">/quiet /qn</span> (usually automatic)</td></tr>
+    <tr><td>WiX / Burn</td><td><span class="inline">/quiet /norestart</span></td></tr>
+  </table></div>
+  <div class="card"><h3>When AppsAndFeaturesEntries is needed</h3><ul>
+    <li>The installer does not write DisplayVersion to the registry, and the DisplayName or ProductCode contains a version</li>
+    <li>PackageVersion has diverged from registry DisplayVersion → declare it every version or users get an <b>upgrade loop</b></li>
+    <li>The registry version cannot be sorted correctly by winget</li>
+  </ul></div>
+</div>
+<div class="hl" style="margin-top:20px;">Goal: after installation, the <b>registry version / publisher / name</b> match the manifest. Otherwise declare DisplayVersion, ProductCode, UpgradeCode or PackageFamilyName explicitly.</div>
+<div class="hl" style="margin-top:14px; border-left-color:#6366f1;"><b>Version sorting:</b> non-numeric prefixes stripped (<span class="inline">v1.2.3</span> → <span class="inline">1.2.3</span>) · numeric beats string (<span class="inline">1.2.3</span> &gt; <span class="inline">1.2.3-beta</span>) · segments zero-padded (<span class="inline">1.2</span> = <span class="inline">1.2.0</span>).</div>`
+},
+{
+ e:"Step 4 · Silent Install Policy",
+ t:"Silent Install Policy & Sources",
+ b:`<div class="hl" style="margin-bottom:10px;"><b>Precise wording: non-interactive mode</b> — not "must accept a silent switch". A progress UI (<span class="inline">silentWithProgress</span>) is allowed; requiring user input is not.</div>
+<div class="grid g3" style="gap:12px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>① Official expectations</h3><p>Microsoft Learn, <i>Submit your manifest to the repository</i> → Submission expectations:</p><pre style="font-size:12.6px;">The installer supports
+non-interactive modes.</pre></div>
+  <div class="card"><h3>② Earlier wording</h3><p>Microsoft Learn, <i>Create your package manifest</i> → Tips and best practices (added 2020):</p><pre style="font-size:12.6px;">All tools must support a
+silent install. If you have an
+executable that does not
+support a silent install, then
+we cannot provide that tool
+at this time.</pre></div>
+  <div class="card" style="border-color:rgba(251,113,133,.3)"><h3>③ Enforcement</h3><p><b>doc/Policies.md</b> requires unattended installs. The <span class="inline">Interactive-Only-Installer</span> label is a <b>blocking issue</b>; <span class="inline">labelAdded.interactiveOnlyInstaller.yml</span> adds Blocking-Issue / Needs-Author-Feedback / Validation-Guide and replies pointing to winget-cli#823.</p></div>
+</div>
+<div class="hl" style="margin-top:10px; border-left-color:#fbbf24;"><b>Do not confuse:</b> <span class="inline">InstallModes: interactive</span> is a <b>valid schema value</b> describing a supported mode — it does not mean the repo accepts an interactive-only package. With <span class="inline">InstallerType: nullsoft</span> the client supplies <span class="inline">/S</span> automatically; check for <span class="inline">InstallerSwitches.Silent</span>.</div>`
+},
+{
+ e:"Step 4 · Portable / ZIP",
+ t:"Portable ZIPs and Two PATH Behaviours",
+ b:`<div class="hl" style="margin-bottom:10px;"><b>Shape:</b> <span class="inline">InstallerType: zip</span> + <span class="inline">NestedInstallerType: portable</span>, with one <span class="inline">NestedInstallerFiles</span> entry per exe. ZIP only — 7z / tar.gz are rejected. <b>Choose:</b> a single file, or several exes that do not depend on sibling files → default; an exe that loads sibling DLLs / resources → set <span class="inline">true</span>.</div>
+<div class="grid g2" style="gap:14px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> Default: shim in Links</h3><pre><span class="c"># fzf: single CLI, field unset</span>
+NestedInstallerFiles:
+- RelativeFilePath: fzf.exe
+  PortableCommandAlias: fzf</pre><p style="margin-top:8px;">A short link in <span class="inline">WinGet\\Links\\</span>; that directory is already on PATH, so <b>no PATH entry is added</b>.</p></div>
+  <div class="card" style="border-color:rgba(251,113,133,.3)"><h3><span class="no">✘</span> true: whole dir on PATH</h3><pre><span class="c"># Ventoy: many files + resources</span>
+ArchiveBinariesDependOnPath: true
+NestedInstallerFiles:
+- RelativeFilePath: ventoy-1.1.17/Ventoy2Disk.exe
+  PortableCommandAlias: Ventoy2Disk</pre><p style="margin-top:8px;">The install directory is <b>appended to PATH</b> and every exe inside becomes callable.</p></div>
+</div>
+<div class="hl" style="margin-top:10px; border-left-color:#6366f1;"><b>Why true is necessary:</b> an exe started via a symlink sees the Links directory as <span class="inline">current_exe()</span>, so sibling DLLs / resources are not found (winget-cli#2711) — typically a missing DLL or <span class="inline">0xC000027B</span>.<br><b>The long path:</b> <span class="inline">PortableFlow.cpp</span> builds the directory as <span class="inline">packageId + "_" + source</span>; the hash-looking suffix is a <b>source identifier</b>. The two behaviours are <b>mutually exclusive</b> — a portable install always touches PATH.</div>`
+}
+];
+const _P3 = /* EN 23-33 */
+[
+{
+ e:"Step 4 · Command Fields",
+ t:"Command-Related Fields",
+ b:`<div class="hl" style="margin-bottom:10px;"><b>Commands / PortableCommandAlias / Moniker</b> all name commands, but only the first two relate to shims in <span class="inline">WinGet\\Links</span> — and their scopes are mutually exclusive.</div>
+<table style="font-size:13.2px; width:100%;">
+  <tr><th>Field</th><th>File</th><th>Purpose</th><th>Links / PATH</th></tr>
+  <tr><td><span class="inline">Commands</span></td><td>installer.yaml</td><td>Post-install commands; <span class="inline">--command</span> filters on it</td><td><b>Bare portable only:</b> <span class="inline">Commands[0]</span> names the shim (+ .exe); <span class="inline">--rename</span> wins</td></tr>
+  <tr><td><span class="inline">PortableCommandAlias</span></td><td>installer.yaml → <span class="inline">NestedInstallerFiles[]</span></td><td>Alias for a nested portable exe, ≤40 chars</td><td>Names each nested shim; <b>Commands ignored here</b></td></tr>
+  <tr><td><span class="inline">Moniker</span></td><td>defaultLocale</td><td>Package short name, e.g. <span class="inline">winget install proxycrab</span></td><td><b>Never touches PATH</b></td></tr>
+  <tr><td><span class="inline">AppsAndFeaturesEntries</span></td><td>installer.yaml</td><td>ARP registry entry</td><td>No PATH change</td></tr>
+</table>
+<div class="hl" style="margin-top:10px; border-left-color:#6366f1;"><b>Non-portable installers (nullsoft / inno / msi / exe):</b> normal install, <b>no Links shim</b>; <span class="inline">Commands</span> is metadata only — leaving it blank is correct. <b>Known gap:</b> winget-cli#4054 — <span class="inline">--command</span> ignores PortableCommandAlias.</div>`
+},
+{
+ e:"Step 4 · PATH Management",
+ t:"Managing PATH Bloat",
+ b:`<div class="hl" style="margin-bottom:10px;"><b>Cannot be disabled at install time.</b> The field lives in the <b>upstream manifest</b> and the client has no override; removing it in a PR would break the package. Mitigate on the user side instead.</div>
+<div class="grid g3" style="gap:12px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3>① Cleanest: do not install</h3><p>For GUI tools with sibling resources that you never launch from a terminal, just unzip to a fixed folder and make a shortcut. An upstream MSI/EXE build is even better: ARP entry + Start Menu, <b>no PATH change at all</b>.</p></div>
+  <div class="card"><h3>② Shorten the entry</h3><p><span class="inline">--location "D:/Tools/Ventoy"</span> bypasses the default path; or set <span class="inline">portablePackageUserRoot</span> globally. Shortens only, and applies only to new installs.</p></div>
+  <div class="card"><h3>③ Remove the entry</h3><p>Delete the <span class="inline">Packages</span> entry from PATH (<b>keep Links</b>), then launch via a <span class="inline">$PROFILE</span> function with <b><span class="inline">-WorkingDirectory</span></b> pointing at the real folder.</p></div>
+</div>
+<div class="grid g2" style="gap:14px; margin-top:10px;">
+  <div><pre><span class="c"># ③ Back up, then remove (never use setx)</span>
+<span class="k">$p</span> = [Environment]::GetEnvironmentVariable(<span class="s">'Path'</span>,<span class="s">'User'</span>)
+<span class="k">$p</span> | Out-File <span class="s">"$env:USERPROFILE\\path-backup.txt"</span>
+<span class="k">$k</span> = <span class="k">$p</span> -split <span class="s">';'</span> | Where-Object {
+    <span class="k">$_</span> -and <span class="k">$_</span> -notmatch <span class="s">'\\\\WinGet\\\\Packages\\\\'</span> }
+[Environment]::SetEnvironmentVariable(<span class="s">'Path'</span>,(<span class="k">$k</span> -join <span class="s">';'</span>),<span class="s">'User'</span>)</pre></div>
+  <div><pre><span class="c"># Wrapper in $PROFILE — zero PATH entries</span>
+<span class="k">function</span> ventoy {
+  <span class="k">$d</span> = <span class="s">'D:/Tools/Ventoy'</span>
+  Start-Process <span class="s">"$d/Ventoy2Disk.exe"</span> -WorkingDirectory <span class="k">$d</span> -Verb RunAs
+}</pre><p style="margin-top:6px; font-size:13.2px;">Use a <b>function, not a symlink</b>: a symlink makes Links the working directory — the exact failure described on the previous page.</p></div>
+</div>
+<div class="hl" style="margin-top:10px; border-left-color:#fbbf24;"><b>Cost:</b> ARP / PortableIndex are unaffected — <span class="inline">winget upgrade</span> <b>re-adds the entry</b> (repeat ③ each time). <b>Long term:</b> upstream MSI, or winget-cli #2711 / #5105 / #6450; nesting <span class="inline">%WINGETP%</span> only works around the 2047-char limit.</div>`
+},
+{
+ e:"Step 5 · Don't Submit Yet",
+ t:"Complete Install Testing First",
+ b:`<div class="card" style="border-color:rgba(251,113,133,.3); margin-bottom:14px;"><h3><span class="no">✘</span> The Submit? prompt is not permission to submit</h3><p><span class="inline">Manifest validation succeeded: True</span> only means the YAML passes schema checks. It says nothing about whether the installer actually installs, writes the right registry version, or works on a clean machine. Choosing <b>yes</b> here forks, creates a branch and opens a PR immediately.</p></div>
+<div class="grid g3" style="gap:12px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> Correct order</h3><p>Generate → answer <b>No</b> to Submit → validate → <b>sandbox install test</b> → fix issues → then submit with <span class="inline">wingetcreate submit</span> or manual git.</p></div>
+  <div class="card"><h3>Schema cannot verify</h3><p>Silent install succeeds · installed version equals PackageVersion · publisher / name match ARP.</p></div>
+  <div class="card"><h3>If you already chose yes</h3><p>Close the PR, keep the local manifests, test locally, then reopen or submit again. Do not push fixes before testing.</p></div>
+</div>
+<div class="hl" style="margin-top:14px; border-left-color:#fbbf24;"><b>Why a sandbox:</b> the repository's validation pipeline installs the package on a clean Windows image. Local libraries already present on your machine can hide missing dependencies.</div>`
+},
+{
+ e:"Step 5 · Sandbox First",
+ t:"Sandbox Testing (Recommended)",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>The script lives in the cloned repository</b> — this is why Fork &amp; Clone comes before testing. Requires Windows Sandbox enabled, hardware virtualization on, and <span class="inline">hypervisorlaunchtype auto</span>.</div>
+<div><pre><span class="c"># From the repository root</span>
+<span class="k">cd</span> D:/dev/github/winget-pkgs/Tools
+./SandboxTest.ps1 <span class="s">D:/dev/github/winget-pkgs/manifests/l/Lertaro/Lertaro/5.9.8</span></pre></div>
+<div class="hl" style="margin-top:12px;"><b>The argument is the version directory</b> — the folder containing all three YAMLs — not a single file and not a parent folder. <span class="inline">winget validate --manifest</span> and <span class="inline">winget install --manifest</span> use the same path.</div>
+<div class="grid g2" style="margin-top:12px; gap:14px;">
+  <div class="card"><h3>What it does</h3><p>Downloads winget dependencies, mounts the manifest folder and <span class="inline">Tools/</span> into the sandbox, installs WinGet, configures it, installs the manifest, refreshes environment variables and <b>compares ARP entries</b>.</p></div>
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> Pass criterion</h3><p><span class="inline">Installation successful. Verifying package version...</span> — it checks that the installed version equals <span class="inline">PackageVersion</span>, the step most often missed by local testing.</p></div>
+</div>`
+},
+{
+ e:"Step 5 · Behind a Proxy",
+ t:"Sandbox Testing Behind a Proxy",
+ b:`<div class="hl" style="border-left-color:#fbbf24; margin-bottom:12px;"><b>Root cause (issue #457887):</b> local management commands (<span class="inline">wsb list</span>, <span class="inline">wsb stop</span>, <span class="inline">WindowsSandbox</span>) talk to a local service over <b>gRPC</b> but inherit <span class="inline">HTTP_PROXY</span> / <span class="inline">HTTPS_PROXY</span> pointing at a loopback proxy → HTTP/2 fails → <span class="no">Windows Sandbox failed to initialize</span>. <b>Conflict:</b> host-side GitHub downloads still need the proxy, so it cannot simply be disabled.</div>
+<div class="grid g3" style="gap:12px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> ① Strip proxy locally</h3><p>Wrap the three commands in <span class="inline">Invoke-WithoutProxyEnvironment</span>: clear HTTP_PROXY / HTTPS_PROXY / ALL_PROXY, restore in <span class="inline">finally</span>.</p></div>
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> ② Use host IP in sandbox</h3><p>The sandbox has its own network stack, so <span class="inline">127.0.0.1:7897</span> is unreachable. Rewrite it to the host IPv4 of <span class="inline">vEthernet (Default Switch)</span>.</p></div>
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> ③ Allow --proxy</h3><p>Run <span class="inline">winget settings --Enable ProxyCommandLineOptions</span> inside the sandbox, then pass <span class="inline">--proxy</span> to <span class="inline">winget install</span>.</p></div>
+</div>
+<div class="grid g2" style="gap:14px; margin-top:12px;">
+  <div><pre><span class="c"># Apply the patch from the repo root</span>
+<span class="k">git apply</span> --3way SandboxTest-proxy.patch
+<span class="c"># or loosen context matching</span>
+<span class="k">git apply</span> -C1 SandboxTest-proxy.patch</pre></div>
+  <div class="card" style="border-color:rgba(251,113,133,.3)"><h3><span class="no">✘</span> Never commit Tools/ changes</h3><p>Non-manifest files in the same PR are rejected. Restore after testing with <span class="inline">git checkout -- Tools/SandboxTest.ps1</span> and confirm <span class="inline">git status</span> shows only manifests.</p></div>
+</div>`
+},
+{
+ e:"Step 5 · Fallback",
+ t:"Fallback When Sandbox Is Unavailable",
+ b:`<div class="grid g2" style="gap:14px;">
+  <div class="card"><h3>① Throwaway VM</h3><p>Hyper-V / VirtualBox with a clean Windows 10/11, install winget, test the manifest, then roll back the snapshot. Closest equivalent to the validation pipeline.</p></div>
+  <div class="card"><h3>② Local machine</h3><p>Pollutes the host and may hide missing dependencies, so uninstall and verify afterwards.</p></div>
+</div>
+<div style="margin-top:12px;"><pre><span class="k">$m</span> = <span class="s">"manifests/l/Lertaro/Lertaro/5.9.8"</span>
+
+<span class="k">winget settings</span> --enable LocalManifestFiles   <span class="c"># admin</span>
+<span class="k">winget validate</span>   --manifest <span class="k">$m</span>
+<span class="k">winget install</span>    --manifest <span class="k">$m</span>
+<span class="k">winget list</span>       Lertaro.Lertaro               <span class="c"># version match?</span>
+<span class="k">winget uninstall</span>  Lertaro.Lertaro</pre></div>
+<div class="hl" style="margin-top:12px;"><b>Four checks:</b> silent install succeeds · version matches · publisher matches · name matches. Schema validation alone cannot cover any of these.</div>
+<div class="hl" style="margin-top:12px; border-left-color:#fbbf24;"><b>Remember:</b> reviewers run the sandbox. A passing local test is not proof that a clean image will pass.</div>`
+},
+{
+ e:"Step 6 · Commit &amp; Pull Request",
+ t:"Placing Files and Opening a PR",
+ b:`<div class="hl" style="margin-bottom:12px;"><b>Generate directly in the repository root</b> — the output is already in the correct location. The sparse-checkout cone must include <span class="inline">manifests/l/Lertaro</span> before <span class="inline">git add</span>.</div>
+<div class="grid g2" style="gap:14px;">
+  <div><pre><span class="k">git add</span> manifests/l/Lertaro/Lertaro/5.9.7/
+<span class="k">git commit</span> -m <span class="s">"New package: Lertaro.Lertaro version 5.9.7"</span>
+<span class="k">git push</span> -u origin Lertaro.Lertaro-5.9.7</pre><p style="margin-top:8px;">For later versions use <span class="inline">New version:</span> as the commit prefix. Then click <b>Compare &amp; pull request</b> — base <span class="inline">microsoft/winget-pkgs : master</span>, head your branch.</p></div>
+  <div class="card"><h3>Branch naming</h3><p><span class="inline">&lt;Id&gt;-&lt;Version&gt;</span> with a hyphen, matching wingetcreate. Not enforced by reviewers — they check the manifest path and filenames — but a dot-only name makes the version hard to read.</p><p style="margin-top:8px;"><b>Two routes:</b> tool auto-submission, or manual fork → branch → push → PR.</p></div>
+</div>
+<div class="hl" style="margin-top:12px; border-left-color:#6366f1;"><b>PR template self-check:</b> CLA signed · no duplicate · validated · install-tested · only manifest files · stable official URL.</div>`
+},
+{
+ e:"Step 6 · PR Rules",
+ t:"PR Rules &amp; Common Rejections",
+ b:`<div class="grid g2" style="gap:14px;">
+  <div class="card" style="border-color:rgba(74,222,128,.32)"><h3><span class="ok">✔</span> Allowed</h3><ul>
+    <li>One package, one version, one complete manifest set</li>
+    <li>Only files under <span class="inline">manifests/</span></li>
+    <li>Schema comment header in every YAML</li>
+    <li>Latest supported ManifestVersion</li>
+  </ul></div>
+  <div class="card" style="border-color:rgba(251,113,133,.3)"><h3><span class="no">✘</span> Rejected</h3><ul>
+    <li>Multiple versions or packages in one PR</li>
+    <li>README / doc / tools / spelling mixed in</li>
+    <li>Singleton manifests</li>
+    <li>Floating URLs, hash mismatches, interactive-only installers</li>
+  </ul></div>
+</div>
+<div class="hl" style="margin-top:14px;"><b>Found another repo issue?</b> Finish the manifest PR first, then open a <b>separate PR</b> for README, docs, tools or spelling.</div>
+<div class="hl" style="margin-top:10px; border-left-color:#fbbf24;"><b>Restore local Tools/ edits:</b> a proxy patch for <span class="inline">SandboxTest.ps1</span> is for local testing only. Run <span class="inline">git checkout -- Tools/SandboxTest.ps1</span> and confirm <span class="inline">git status</span> contains only manifests.</div>
+<div style="margin-top:16px;"><span class="pill rd">One PR, one version</span><span class="pill rd">Manifests only</span><span class="pill cy">Schema headers</span><span class="pill cy">Latest schema</span></div>`
+},
+{
+ e:"Step 6 · After Submit",
+ t:"After Submission",
+ b:`<div class="grid g2" style="gap:14px;">
+  <div class="card"><h3>🤖 Automation</h3><p>CLA bot prompts on first contribution. The pipeline runs schema validation, URL reachability, virus / PUA scanning, SmartScreen reputation and a sandbox install test, reporting through labels.</p></div>
+  <div class="card"><h3>🏷 Labels to watch</h3><p><span class="inline">Azure-Pipeline-Passed</span> · <span class="inline">Validation-Completed</span> · <span class="inline">Needs-Author-Feedback</span> · <span class="inline">Blocking-Issue</span> · <span class="inline">Error-Hash-Mismatch</span> · <span class="inline">Binary-Validation-Error</span>.</p></div>
+</div>
+<div class="hl" style="margin-top:14px; border-left-color:#fbbf24;"><b>Time limit:</b> respond to feedback promptly. A PR with no recent activity receives <span class="inline">No-Recent-Activity</span> and is closed by the bot afterwards. See <span class="inline">ValidationFailureGuide.md</span> for failure explanations.</div>
+<div class="hl" style="margin-top:12px;"><b>After merge:</b> the package appears once the source index is rebuilt — usually within a day or two. Verify with <span class="inline">winget source update</span> then <span class="inline">winget search &lt;Id&gt;</span>, and test a real <span class="inline">winget install</span> plus <span class="inline">winget upgrade</span>.</div>`
+},
+{
+ e:"Cheat Sheet",
+ t:"Command Cheat Sheet",
+ b:`<div class="grid g2" style="gap:14px;">
+  <div><pre><span class="c"># ① Install tool + Fork on GitHub</span>
+<span class="k">winget install</span> Microsoft.WingetCreate
+
+<span class="c"># ② Clone your fork (gets Tools/)</span>
+<span class="k">$fork</span> = <span class="s">"https://github.com/&lt;user&gt;/winget-pkgs.git"</span>
+<span class="k">git clone</span> --filter=blob:none --no-checkout <span class="k">$fork</span>
+<span class="k">git sparse-checkout set</span> manifests/l/Lertaro Tools
+<span class="k">git checkout</span>
+<span class="k">git switch -c</span> Lertaro.Lertaro-5.9.7
+
+<span class="c"># ③ Generate (from repo root)</span>
+<span class="k">wingetcreate new</span> &lt;URL-x64&gt; &lt;URL-arm64&gt;
+<span class="c"># Komac alternative: pass --output to write files</span></pre></div>
+  <div style="display:flex; flex-direction:column; gap:12px;">
+    <div><pre><span class="c"># ④ Sandbox test (from Tools/)</span>
+./SandboxTest.ps1 <span class="s">&lt;version-dir&gt;</span>
+
+<span class="c"># ⑤ Local fallback (admin)</span>
+<span class="k">winget settings</span> --enable LocalManifestFiles
+<span class="k">winget install</span> --manifest &lt;dir&gt;
+
+<span class="c"># ⑥ Add → commit → push → PR</span>
+<span class="k">git add</span> manifests/&lt;...&gt;
+<span class="k">git commit</span> -m <span class="s">"New package: &lt;Id&gt; version &lt;ver&gt;"</span>
+<span class="k">git push</span> -u origin &lt;branch&gt;</pre></div>
+    <div class="card"><h3>🔗 Key docs</h3><p style="font-size:13.2px;">README · CONTRIBUTING · Authoring.md · FirstContribution.md · ValidationFailureGuide.md · Policies.md</p></div>
+  </div>
+</div>
+<div class="hl" style="margin-top:12px;"><b>First-submission checklist:</b> no duplicate PR → fork + clone → one version only → no non-manifest files → stable official URL → non-interactive install → sandbox test passed → correct folder → watch labels. Fix any "no" before proceeding.</div>`
+},
+{
+ e:"Ready to Ship",
+ t:"Start Your<br>First Submission",
+ sub:"Once the full flow works, later version updates take only minutes. With practice you can apply to become a community moderator and help review PRs.",
+ meta:"<div><b>Validation failures</b>See ValidationFailureGuide</div><div><b>Rejected PR</b>Revise freely within 7 days</div><div><b>Repository</b>github.com/microsoft/winget-pkgs</div>"
+}
+];
+window.SLIDE_EN = _P1.concat(_P2, _P3);
+
+</script>
+<script>
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const EN = window.SLIDE_EN || [];
+  const N = slides.length;
+  const $ = id => document.getElementById(id);
+  const dotsBox = $('dots'), pg = $('pg'), prog = $('prog');
+  let cur = 0, lang = 'zh';
+  const plain = html => {
+    const t = document.createElement('div');
+    t.innerHTML = String(html || '').replace(/<br\s*\/?>/gi, ' ');
+    return t.textContent.replace(/\s+/g, ' ').trim()
+      .replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g, '$1');
+  };
+
+  /* ---------- 中文原文缓存 ---------- */
+  const ZH = slides.map(s=>{
+    const eb = s.querySelector('.eyebrow'), hd = s.querySelector('h1, h2');
+    const cover = s.classList.contains('cover');
+    return {
+      e: eb ? eb.innerHTML : '',
+      t: hd ? hd.innerHTML : '',
+      b: !cover && s.querySelector('.body') ? s.querySelector('.body').innerHTML : '',
+      sub: cover && s.querySelector('.sub') ? s.querySelector('.sub').innerHTML : '',
+      meta: cover && s.querySelector('.meta') ? s.querySelector('.meta').innerHTML : '',
+      titleText: hd ? plain(hd.innerHTML) : ''
+    };
+  });
+  const enTitle = d => d && d.t ? plain(d.t) : '';
+
+  /* ---------- 双语 UI 文案 ---------- */
+  const UI = {
+    zh: {
+      tocTitle:'目录', tocCount:N+' 页 · 6 个步骤', hint:'← → 翻页 · T 目录 · G 目录墙 · L 语言 · F 全屏 · ? 帮助',
+      helpTitle:'快捷键', wallTitle:'目录墙', wallTip:'点击卡片跳转 · Esc 关闭',
+      docTitle:'如何向 winget-pkgs 贡献新软件包',
+      groups:['开始','步骤 1 · 确认能做','步骤 2 · 准备仓库','步骤 3 · 生成清单','步骤 4 · 核对产物','步骤 5 · 沙盒测试','步骤 6 · 提交 PR','附录'],
+      help:[['← / →','上一页 / 下一页'],['Space / PgDn','下一页'],['PgUp','上一页'],['Home / End','首页 / 末页'],['T','打开或关闭目录'],['L','切换中英文'],['G 或点击页码','打开目录墙，点选任意页'],['F','全屏切换'],['? / H','显示本帮助'],['Esc','关闭浮层']],
+      toast:'已切换为中文', titles:['目录 (T)','首页 (Home)','上一页 (←)','下一页 (→)','末页 (End)','打开目录墙','切换为中文','Switch to English','快捷键 (?)','全屏 (F)','关闭']
+    },
+    en: {
+      tocTitle:'Contents', tocCount:N+' slides · 6 steps', hint:'← → navigate · T contents · G wall · L language · F fullscreen · ? help',
+      helpTitle:'Keyboard Shortcuts', wallTitle:'Slide Wall', wallTip:'Click a card to jump · Esc to close',
+      docTitle:'Contributing a Package to winget-pkgs',
+      groups:['Getting Started','Step 1 · Eligibility','Step 2 · Prepare Repo','Step 3 · Generate','Step 4 · Review YAML','Step 5 · Sandbox Test','Step 6 · Open PR','Appendix'],
+      help:[['← / →','Previous / next slide'],['Space / PgDn','Next slide'],['PgUp','Previous slide'],['Home / End','First / last slide'],['T','Toggle contents'],['L','Toggle 中文 / English'],['G or click page no.','Open the slide wall'],['F','Toggle fullscreen'],['? / H','Show this help'],['Esc','Close overlays']],
+      toast:'Switched to English', titles:['Contents (T)','First (Home)','Previous (←)','Next (→)','Last (End)','Open the slide wall','Switch to 中文','Switch to English','Shortcuts (?)','Fullscreen (F)','Close']
+    }
+  };
+  const groupOf = i => i<=1 ? 0 : i<=3 ? 1 : i<=9 ? 2 : i<=17 ? 3 : i<=23 ? 4 : i<=27 ? 5 : i<=30 ? 6 : 7;
+
+  /* ---------- 语言切换 ---------- */
+  function applyLang(next, quiet){
+    lang = next;
+    slides.forEach((s,i)=>{
+      const eb=s.querySelector('.eyebrow'), hd=s.querySelector('h1, h2'), cover=s.classList.contains('cover');
+      const d = EN[i];
+      const useEn = lang==='en' && d;
+      if(eb) eb.innerHTML = useEn ? d.e : ZH[i].e;
+      if(hd) hd.innerHTML = useEn ? d.t : ZH[i].t;
+      if(cover){
+        const sub=s.querySelector('.sub'), meta=s.querySelector('.meta');
+        if(sub) sub.innerHTML = (useEn && d.sub) ? d.sub : ZH[i].sub;
+        if(meta) meta.innerHTML = (useEn && d.meta) ? d.meta : ZH[i].meta;
+      } else {
+        const b=s.querySelector('.body');
+        if(b) b.innerHTML = useEn ? d.b : ZH[i].b;
+      }
+    });
+    const u = UI[lang];
+    document.documentElement.lang = lang==='zh' ? 'zh-CN' : 'en';
+    document.title = u.docTitle;
+    $('tocTitle').textContent = u.tocTitle;
+    $('tocCount').textContent = u.tocCount;
+    $('helpTitle').textContent = u.helpTitle;
+    $('wallTitle').textContent = u.wallTitle;
+    $('wallTip').textContent = u.wallTip;
+    $('hint').textContent = u.hint;
+    $('helpBody').innerHTML = u.help.map(r=>'<kbd>'+r[0]+'</kbd><span>'+r[1]+'</span>').join('');
+    const ids=['tocBtn','first','prev','next','last','pg','langZh','langEn','helpBtn','fsBtn','tocClose'];
+    ids.forEach((id,k)=>{ const el=$(id); if(el) el.title=u.titles[k]; });
+    document.querySelectorAll('.pop .x, #tocClose').forEach(el=>{ if(el.id!=='tocClose') el.title=u.titles[10]; });
+    $('langZh').classList.toggle('on', lang==='zh');
+    $('langEn').classList.toggle('on', lang==='en');
+    $('stepTag').textContent = (lang==='zh' ? ZH[cur].e : (EN[cur]?EN[cur].e:ZH[cur].e)).replace(/&amp;/g,'&');
+    buildTOC();
+    buildWall();
+    autoFit();
+    try { localStorage.setItem('wgppt.lang', lang); } catch(e){}
+    if(!quiet) toast(u.toast);
+  }
+
+  /* ---------- 目录 ---------- */
+  function buildTOC(){
+    const list=$('tocList'); list.innerHTML='';
+    let last=-1;
+    for(let i=0;i<N;i++){
+      const g=groupOf(i);
+      if(g!==last){
+        const h=document.createElement('div'); h.className='toc-group';
+        h.textContent=UI[lang].groups[g]; list.appendChild(h); last=g;
+      }
+      const item=document.createElement('div'); item.className='toc-item'+(i===cur?' on':'');
+      const label = (lang==='en' && EN[i]) ? enTitle(EN[i]) : ZH[i].titleText;
+      item.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span></span>';
+      item.querySelector('span').textContent=label;
+      item.addEventListener('click',()=>{ go(i); closeAll(); });
+      list.appendChild(item);
+    }
+  }
+
+  /* ---------- 目录墙 ---------- */
+  function wallLabel(i){
+    if(lang==='en' && EN[i]) return enTitle(EN[i]);
+    return ZH[i].titleText;
+  }
+  function wallStep(i){
+    const raw = (lang==='zh' ? ZH[i].e : (EN[i] ? EN[i].e : ZH[i].e)) || '';
+    const tmp=document.createElement('div'); tmp.innerHTML=raw;
+    return (tmp.textContent||'').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+  }
+  function buildWall(){
+    const box=$('wallScroll'); if(!box) return;
+    box.innerHTML='';
+    let last=-1, grid=null;
+    for(let i=0;i<N;i++){
+      const g=groupOf(i);
+      if(g!==last){
+        const h=document.createElement('div'); h.className='wall-group';
+        h.textContent=UI[lang].groups[g]; box.appendChild(h);
+        grid=document.createElement('div'); grid.className='wall-grid'; box.appendChild(grid);
+        last=g;
+      }
+      const c=document.createElement('div');
+      c.className='wall-card'+(i===cur?' on':'');
+      c.setAttribute('data-i',i);
+      const no=document.createElement('div'); no.className='wc-no'; no.textContent=String(i+1).padStart(2,'0');
+      const bar=document.createElement('div'); bar.className='wc-bar';
+      const t=document.createElement('div'); t.className='wc-t'; t.textContent=wallLabel(i);
+      const st=document.createElement('div'); st.className='wc-st'; st.textContent=wallStep(i);
+      const arrow=document.createElement('div'); arrow.className='wc-go'; arrow.textContent='→';
+      c.append(bar,no,t,st,arrow);
+      c.addEventListener('click',()=>{ go(i); closeAll(); });
+      grid.appendChild(c);
+    }
+  }
+  function markWall(){
+    document.querySelectorAll('.wall-card').forEach(c=>c.classList.toggle('on', +c.getAttribute('data-i')===cur));
+  }
+  function showWall(){ closeAll(); buildWall(); $('overlay').classList.add('show'); $('wallPop').classList.add('show'); }
+
+  /* ---------- 导航 ---------- */
+  slides.forEach((_,i)=>{
+    const d=document.createElement('i');
+    d.title=(i+1)+'';
+    d.addEventListener('click',()=>go(i));
+    dotsBox.appendChild(d);
+  });
+  const dots=Array.from(dotsBox.children);
+
+  function go(n, keepHash){
+    cur=Math.max(0,Math.min(N-1,n));
+    slides.forEach((s,i)=>s.classList.toggle('active',i===cur));
+    dots.forEach((d,i)=>d.classList.toggle('on',i===cur));
+    pg.textContent=(cur+1)+' / '+N;
+    prog.style.width=((cur+1)/N*100)+'%';
+    $('stepTag').textContent = (lang==='zh' ? ZH[cur].e : (EN[cur]?EN[cur].e:ZH[cur].e)).replace(/&amp;/g,'&');
+    $('first').disabled = cur===0; $('prev').disabled = cur===0;
+    $('last').disabled = cur===N-1; $('next').disabled = cur===N-1;
+    document.querySelectorAll('.toc-item').forEach((el,i)=>el.classList.toggle('on',i===cur));
+    markWall();
+    try { localStorage.setItem('wgppt.page', String(cur)); } catch(e){}
+    if(!keepHash){ try{ history.replaceState(null,'','#'+(cur+1)); }catch(e){} }
+  }
+
+  function fit(){
+    const pad=46;
+    const s=Math.min((window.innerWidth-pad)/1280,(window.innerHeight-pad)/720);
+    $('deck').style.transform='scale('+s+')';
+  }
+  function autoFit(){
+    slides.forEach(slide=>{
+      const body=slide.querySelector('.body'); if(!body) return;
+      body.style.transform='';
+      const avail=body.clientHeight, need=body.scrollHeight;
+      if(need>avail+1){
+        const k=Math.max(0.75,avail/need);
+        body.style.transformOrigin='top center';
+        body.style.transform='scale('+k.toFixed(4)+')';
+      }
+    });
+  }
+
+  /* ---------- 浮层 ---------- */
+  function closeAll(){
+    $('overlay').classList.remove('show');
+    $('toc').classList.remove('show');
+    $('helpPop').classList.remove('show');
+    $('wallPop').classList.remove('show');
+    $('tocBtn').classList.remove('on');
+  }
+  function showTOC(){ closeAll(); buildTOC(); $('overlay').classList.add('show'); $('toc').classList.add('show'); $('tocBtn').classList.add('on'); }
+  function showPop(id){ closeAll(); $('overlay').classList.add('show'); $(id).classList.add('show'); }
+  let toastTimer=null;
+  function toast(msg){
+    const t=$('toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1600);
+  }
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){}).call(document.documentElement); }
+    else { document.exitFullscreen(); }
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  $('next').addEventListener('click',()=>go(cur+1));
+  $('prev').addEventListener('click',()=>go(cur-1));
+  $('first').addEventListener('click',()=>go(0));
+  $('last').addEventListener('click',()=>go(N-1));
+  $('tocBtn').addEventListener('click',()=> $('toc').classList.contains('show') ? closeAll() : showTOC());
+  $('tocClose').addEventListener('click',closeAll);
+  $('overlay').addEventListener('click',closeAll);
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
+  $('helpBtn').addEventListener('click',()=>showPop('helpPop'));
+  $('pg').addEventListener('click',showWall);
+  $('langZh').addEventListener('click',()=>{ if(lang!=='zh') applyLang('zh'); });
+  $('langEn').addEventListener('click',()=>{ if(lang!=='en') applyLang('en'); });
+  $('fsBtn').addEventListener('click',toggleFullscreen);
+
+  document.addEventListener('keydown',e=>{
+    if(e.target && e.target.tagName==='INPUT') return;
+    const k=e.key;
+    if(k==='Escape'){ closeAll(); return; }
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){ e.preventDefault(); go(cur+1); }
+    else if(k==='ArrowLeft'||k==='PageUp'){ e.preventDefault(); go(cur-1); }
+    else if(k==='Home'){ go(0); }
+    else if(k==='End'){ go(N-1); }
+    else if(k==='f'||k==='F'){ toggleFullscreen(); }
+    else if(k==='t'||k==='T'){ $('toc').classList.contains('show') ? closeAll() : showTOC(); }
+    else if(k==='l'||k==='L'){ applyLang(lang==='zh'?'en':'zh'); }
+    else if(k==='?'||k==='h'||k==='H'){ showPop('helpPop'); }
+    else if(k==='g'||k==='G'){ showWall(); }
+  });
+  window.addEventListener('resize',()=>{ fit(); autoFit(); });
+  window.addEventListener('load',()=>{ fit(); autoFit(); });
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(autoFit); }
+
+  /* ---------- 恢复状态 ---------- */
+  let savedLang='zh', savedPage=0;
+  try {
+    savedLang = localStorage.getItem('wgppt.lang') || 'zh';
+    const h = parseInt((location.hash||'').replace('#',''),10);
+    savedPage = (!isNaN(h) && h>=1 && h<=N) ? h-1 : parseInt(localStorage.getItem('wgppt.page')||'0',10);
+    if(isNaN(savedPage) || savedPage<0 || savedPage>=N) savedPage=0;
+  } catch(e){}
+
+  go(savedPage, true);
+  applyLang(savedLang==='en' ? 'en' : 'zh', true);
+  go(cur, true);
+  fit(); autoFit();
+})();
+
+</script>
+</body>
+</html>
