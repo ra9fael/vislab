@@ -79,6 +79,9 @@ vislab/
 
 ## 新增一个条目
 
+> 逐步操作手册已发布为站内教程：`tutorials/adding-a-tutorial/`
+> （源码 [`src/content/adding-a-tutorial/index.mdx`](src/content/adding-a-tutorial/index.mdx)）。
+
 1. 建目录 `src/content/<slug>/`
 2. 写 `meta.json`：
 

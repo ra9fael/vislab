@@ -1,0 +1,251 @@
+import { Ok, Note, Warn } from '@/shared/doc/Callout';
+
+<Note title="适用场景">
+  在 Vis Lab 里新增一篇 MDX 教程，并发布到 GitHub Pages。幻灯片和自定义 React
+  演示的入口不同，见文末「其它内容形态」。
+</Note>
+
+<h2 id="s1">5 步速通</h2>
+
+```text
+1. 建目录 src/content/my-first-tutorial/
+2. 写 meta.json（kind 填 tutorial）
+3. 写 main.tsx + index.mdx + content.ts
+4. 放一张 preview.png
+5. npm run verify → git push → 自动发布
+```
+
+<h2 id="s2">准备环境（只做一次）</h2>
+
+```bash
+node -v          # 必须 >= 20.19
+npm ci           # 按 package.json 装依赖
+npm run dev      # 起开发服务器
+```
+
+打开 `http://localhost:5173`，能看到首页就对了。
+
+<Warn title="别双击 HTML 文件">开发时始终用服务器地址。file:// 既不是开发态，也不是部署态。</Warn>
+
+<h2 id="s3">建目录</h2>
+
+目录名就是 URL 的最后一段，规则：**小写字母、数字、连字符**。
+
+```bash
+mkdir src/content/my-first-tutorial
+```
+
+最终线上地址：
+
+```text
+https://<user>.github.io/<repo>/tutorials/my-first-tutorial/
+```
+
+<h2 id="s4">写 meta.json</h2>
+
+在目录里新建 `meta.json`：
+
+```json
+{
+  "kind": "tutorial",
+  "title": "我的第一篇教程",
+  "description": "一句话说清这篇讲什么，首页卡片会用。",
+  "tags": ["入门", "Vite"],
+  "date": "2026-12-01",
+  "preview": "preview.png"
+}
+```
+
+要点：
+
+- **`kind` 必须是 `tutorial`**，才会进 `tutorials/` 和首页「教程与笔记」分组。写成 `demo` 就跑到 `demos/` 了。
+- `date` 必须是 `YYYY-MM-DD`，而且是真实日期；它决定首页排序（新的在前）。
+- `preview` 写了就必须真的放这个文件，否则构建直接报错。不想放图就删掉这一行。
+- 字段严格校验，**多写一个不认识的字段也会报错**。
+
+可选字段：`slug`（覆盖 URL 段）、`featured`（首页「最新稿」优先指向它）、`hidden`（不上首页但仍能构建）、`lang`。
+
+<h2 id="s5">写入口与正文</h2>
+
+### 入口 main.tsx
+
+直接复制这个模板，基本不用改：
+
+```tsx
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@/styles/tokens.css';
+import '@/styles/base.css';
+import { DocLayout } from '@/shared/doc/DocLayout';
+import Article from './index.mdx';
+import { lead, toc } from './content';
+import meta from './meta.json';
+
+const container = document.getElementById('root');
+if (!container) throw new Error('找不到 #root 挂载点');
+
+createRoot(container).render(
+  <StrictMode>
+    <DocLayout title={meta.title} lead={lead} toc={toc}>
+      <Article />
+    </DocLayout>
+  </StrictMode>,
+);
+```
+
+`DocLayout` 会画好：返回首页的面包屑、大标题、导语、目录、正文容器。**不想要这套版式也可以不用它**，自己写布局即可。
+
+### 正文 index.mdx
+
+````mdx
+import { Warn, Ok, Note } from '@/shared/doc/Callout';
+
+<h2 id="s1">1. 为什么要做这件事</h2>
+
+普通段落直接写。行内代码用反引号：`npm run dev`。
+
+<h2 id="s2">2. 具体怎么做</h2>
+
+代码块用三个反引号，并标语言（构建期用 shiki 高亮，产物里没有高亮运行时）：
+
+```bash
+npm run dev
+```
+
+<Ok title="小提示">提示块用 Ok / Warn / Note 三种。</Ok>
+````
+
+两个容易踩的坑：
+
+- **标题写成 `<h2 id="s1">…</h2>`**，`id` 和 `content.ts` 里的目录项一一对应。不要指望中文标题自动生成锚点，改标题就断链。
+- MDX 里 `<`、`{`、`}` 是特殊字符，正文要显示它们时得转义（`\<`、`\{`、`\}`），否则会当成 JSX 解析报错。
+
+### 导语与目录 content.ts
+
+```ts
+import type { TocItem } from '@/shared/doc/DocLayout';
+
+export const lead = '一篇教程的导语，显示在标题下面。';
+
+export const toc: TocItem[] = [
+  { id: 's1', label: '为什么要做这件事' },
+  { id: 's2', label: '具体怎么做' },
+];
+```
+
+`lead` 和 `toc` 只在这一页用，所以放源码里，不塞进 `meta.json`。
+
+<h2 id="s6">放缩略图</h2>
+
+把一张图片命名为 `preview.png`，放进 `src/content/my-first-tutorial/`。
+
+首页会按卡片比例裁剪，建议用 **16:10 或 16:9**，内容别贴着边缘。不想放图就把 `meta.json` 里的 `preview` 删掉，首页会显示文字占位。
+
+<h2 id="s7">本地看效果</h2>
+
+如果 `npm run dev` 还开着，**先停掉再重启一次**：
+
+```bash
+npm run dev
+```
+
+原因：`npm run dev` 启动时先跑 `gen` 生成入口壳，**新建目录后要重新生成**才会出现 `/tutorials/my-first-tutorial/` 这个地址。重启后：
+
+- 首页自动多出一张卡片（不用改任何索引文件）
+- 直接访问 `http://localhost:5173/tutorials/my-first-tutorial/`
+
+<h2 id="s8">正式体检</h2>
+
+```bash
+npm run verify
+```
+
+一次跑完：类型检查 → lint → 格式 → 单测 → 完整构建 → 路径/外链检查 → 体积预算。全绿再发布。
+
+常见红的原因：
+
+| 报错                | 原因                            | 解决                 |
+| ------------------- | ------------------------------- | -------------------- |
+| 找不到缩略图        | `preview` 写了但文件没放        | 补图或删掉 `preview` |
+| `date 不是合法日期` | 写了 `2026-02-30` 这种          | 改成真实日期         |
+| JSON 解析失败       | `meta.json` 多了逗号 / 少了引号 | 检查 JSON            |
+| URL 与…冲突         | 两个目录 slug 一样              | 改目录名             |
+| MDX 解析失败        | 正文里有未转义的 `<` / `{}`     | 加 `\` 转义          |
+| 格式检查失败        | 新文件没按 Prettier 排版        | `npm run format`     |
+
+<h2 id="s9">预览真实部署形态（强烈建议）</h2>
+
+```bash
+npm run build:all
+npm run preview:sub
+```
+
+打开 `http://localhost:4173/vislab/tutorials/my-first-tutorial/`。
+
+这一步模拟线上挂在 `/<repo>/` 子路径下的样子。**任何以 `/` 开头的资源引用会在这里立刻 404**——这是本地唯一能提前发现「上线 404」的办法。
+
+<h2 id="s10">发布</h2>
+
+首次发布（只做一次）：
+
+```bash
+git add -A
+git commit -m "feat(tutorial): 新增 my-first-tutorial"
+git remote add origin https://github.com/<user>/<repo>.git
+git push -u origin main
+```
+
+然后去仓库网页：
+
+1. **Settings → Pages**
+2. **Source 选 “GitHub Actions”**
+
+以后每次发新教程：
+
+```bash
+git add -A
+git commit -m "feat(tutorial): ..."
+git push
+```
+
+push 到 `main` 后，`.github/workflows/deploy.yml` 会自动跑 `npm ci → 检查 → build:all → 发布`，几分钟后线上更新。
+
+线上地址：
+
+```text
+https://<user>.github.io/<repo>/tutorials/my-first-tutorial/
+```
+
+<h2 id="s11">单文件版</h2>
+
+`build:all` 除了正常站点，还会给每篇教程生成一份**完全自包含**的 HTML：
+
+```text
+dist/single/tutorials/my-first-tutorial/index.html
+```
+
+CSS/JS 全内联，拷到没网的电脑上双击就能看，适合发给别人或离线演示。它随整站一起发布，不用额外操作。
+
+<h2 id="s12">删除教程时的注意事项</h2>
+
+直接删 `src/content/<slug>/` 之后，**`gen` 不会自动清理**已经生成的入口壳：
+
+```text
+tutorials/<slug>/index.html
+```
+
+要手动一起删掉，否则开发服务器仍可能把旧地址指到一个已经不存在的入口。
+
+<h2 id="s13">其它内容形态</h2>
+
+| 形态        | 入口                   | 参考条目                                                  |
+| ----------- | ---------------------- | --------------------------------------------------------- |
+| 幻灯片 deck | `<Deck slides={…} />`  | `src/content/html-slides-101/`、`winget-pkgs-contribute/` |
+| 自定义演示  | 自己 `createRoot` 渲染 | `src/content/argus-waveform-zoom/`                        |
+
+共同点：都只要一个 `src/content/<slug>/` 目录 + `meta.json`，构建与发布流程完全一致。
+
+<h2 id="s14">一句话记住</h2>
+
+> **加目录、写 `meta.json`、写 MDX、放图、`verify`、push。**
+> 首页卡片、入口页、索引、单文件版，全是构建时自动生成的，别手改 `demos/`、`tutorials/` 下那些 `index.html`。
