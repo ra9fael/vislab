@@ -5,7 +5,17 @@ node_modules/
 # 构建产物（由 npm run build 生成，不入库）
 dist/
 _site/
+.single-tmp/
 *.tsbuildinfo
+public/demos.json
+
+# 由 scripts/gen-shells.mjs 生成的 MPA 入口壳
+/demos/
+/tutorials/
+
+# 重构比对用的基线快照与截图（一次性物料，不入库）
+.baseline/
+.shots/
 
 # 工具缓存
 .vite/
