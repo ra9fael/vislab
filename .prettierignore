@@ -1,0 +1,14 @@
+node_modules/
+.baseline/
+.shots/
+dist/
+_site/
+.single-tmp/
+public/demos.json
+demos/
+tutorials/
+package-lock.json
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
