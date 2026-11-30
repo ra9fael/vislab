@@ -51,7 +51,7 @@ meta.json ──┬─→ src/site/registry.ts（import.meta.glob，构建期打
 `renderer` 字段表示渲染方式：
 
 - `react`（默认）：由 `src/content/<slug>/main.tsx` 渲染，`gen-shells` 生成入口壳
-- `static`：过渡期用，页面仍由 `public/<dir>/<slug>/index.html` 提供（原封不动的旧单文件）
+- `static`：过渡期兜底，页面由 `public/<dir>/<slug>/index.html` 提供（目前没有条目在用）
 
 迁移一个条目 = 把 `static` 改成 `react`（或删掉该字段）+ 删掉 `public/` 下的旧副本。
 
@@ -119,3 +119,18 @@ dist/       tutorials/github-pages-deploy/index.html
 
 所以：**引擎自写约 250 行状态机，所有真正的轮子（转场、手势、快捷键、toast、高亮）全部引库。**
 如果以后确定要 PDF 导出/演讲者备注，那才是接 reveal.js 的时机。
+
+## 波形页为什么还是自绘 Canvas
+
+`demos/argus-waveform-zoom` 也做过 uPlot 评估（2026-11-30）：5 个面板、6 万点、min-max band、
+锚点缩放、拖拽平移都跑通了，全览重绘 1–2ms，性能与 API 都没问题。**没有采用**的原因是它只覆盖
+「折线 + 坐标轴 + 网格」这一层，真正贵的交互仍要自己写：
+
+- 上方平移条：整条 30px 是命中靶，灵敏度只跟当前视窗跨度挂钩
+- 总览定位器：视窗窄到 6px 时把「抓框」降级成「以点击点为中心跳转」
+- Zoom Stack：连续滚轮 400ms 合并成一级，`Backspace` 逐级退回
+- 双游标 A/B + Δt、5 通道共用时间轴、框选放大
+
+用 uPlot 会变成 5 个同步实例 + 一层覆盖画布，代码不比单画布少。所以保留单 Canvas
+（`src/content/argus-waveform-zoom/engine.ts`），React 只负责窗口 chrome、状态栏与指标卡；
+图标、toast、快捷键照常引库。完整结论见该条目内的 `NOTES.md`。
