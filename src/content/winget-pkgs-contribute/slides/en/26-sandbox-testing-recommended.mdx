@@ -1,0 +1,55 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 5 · Sandbox First',
+  title: 'Sandbox Testing (Recommended)',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>The script lives in the cloned repository</b> — this is why Fork &amp; Clone comes before
+  testing. Requires Windows Sandbox enabled, hardware virtualization on, and{' '}
+  <code>hypervisorlaunchtype auto</code>.
+</div>
+
+<div>
+  <pre data-lang="bash" className="code">
+    {
+      '# From the repository root\ncd D:/dev/github/winget-pkgs/Tools\n./SandboxTest.ps1 D:/dev/github/winget-pkgs/manifests/l/Lertaro/Lertaro/5.9.8'
+    }
+  </pre>
+</div>
+
+<div className="hl" style={{ marginTop: '12px' }}>
+  <b>The argument is the version directory</b> — the folder containing all three YAMLs — not a
+  single file and not a parent folder. <code>winget validate --manifest</code> and{' '}
+  <code>winget install --manifest</code> use the same path.
+</div>
+
+<div className="grid g2" style={{ marginTop: "12px", gap: "14px" }}>
+
+<div className="card">
+
+<h3>What it does</h3>
+
+<p>
+  Downloads winget dependencies, mounts the manifest folder and <code>Tools/</code> into the
+  sandbox, installs WinGet, configures it, installs the manifest, refreshes environment variables
+  and <b>compares ARP entries</b>.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> Pass criterion
+</h3>
+
+<p>
+  <code>Installation successful. Verifying package version...</code> — it checks that the installed
+  version equals <code>PackageVersion</code>, the step most often missed by local testing.
+</p>
+
+</div>
+
+</div>

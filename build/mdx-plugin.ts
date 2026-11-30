@@ -6,7 +6,9 @@ import remarkGfm from 'remark-gfm';
  * MDX 管线（站点构建与单文件构建共用）。
  *
  * - GFM：表格、删除线、任务列表
- * - shiki：构建期高亮，产物里没有高亮运行时，也没有 CDN
+ * - shiki：构建期高亮，产物里没有高亮运行时，也没有 CDN。两条入口都支持：
+ *     1. ``` 围栏块（rehype-pretty-code，只能放在 MDX 顶层）
+ *     2. `<pre data-lang="bash">{…}</pre>`（rehypeShikiPre，可以嵌在任意 JSX 里）
  * - 不注入 provider：组件在 .mdx 里显式 import，依赖关系看得见
  */
 export const mdxPlugin = {

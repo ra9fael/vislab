@@ -1,0 +1,70 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 6 · PR Rules',
+  title: 'PR Rules & Common Rejections',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> Allowed
+</h3>
+
+<ul>
+
+<li>One package, one version, one complete manifest set</li>
+
+<li>
+  Only files under <code>manifests/</code>
+</li>
+
+<li>Schema comment header in every YAML</li>
+
+<li>Latest supported ManifestVersion</li>
+
+</ul>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> Rejected
+</h3>
+
+<ul>
+
+<li>Multiple versions or packages in one PR</li>
+
+<li>README / doc / tools / spelling mixed in</li>
+
+<li>Singleton manifests</li>
+
+<li>Floating URLs, hash mismatches, interactive-only installers</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '14px' }}>
+  <b>Found another repo issue?</b> Finish the manifest PR first, then open a <b>separate PR</b> for
+  README, docs, tools or spelling.
+</div>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#fbbf24' }}>
+  <b>Restore local Tools/ edits:</b> a proxy patch for <code>SandboxTest.ps1</code> is for local
+  testing only. Run <code>git checkout -- Tools/SandboxTest.ps1</code> and confirm{' '}
+  <code>git status</code> contains only manifests.
+</div>
+
+<div style={{ marginTop: '16px' }}>
+  <span className="pill rd">One PR, one version</span>
+  <span className="pill rd">Manifests only</span>
+  <span className="pill cy">Schema headers</span>
+  <span className="pill cy">Latest schema</span>
+</div>

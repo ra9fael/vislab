@@ -1,0 +1,66 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 6 · After Submit',
+  title: '提交之后会发生什么',
+};
+
+<div className="grid g2">
+
+<div className="card">
+
+<h3>🤖 自动化流水线会检查</h3>
+
+<ul>
+
+<li>Schema 与格式校验</li>
+
+<li>URL 可达性与校验和</li>
+
+<li>安全扫描（含 PUA 检测）</li>
+
+<li>隔离环境内实测安装</li>
+
+</ul>
+
+</div>
+
+<div className="card">
+
+<h3>⏱️ 时间线（别超时）</h3>
+
+<ul>
+
+<li>
+  失败会 assign 回你，<b>7 天内</b>解决，否则自动关闭
+</li>
+
+<li>
+  无活动 <b>5 天</b> → 打上 <code>No-Recent-Activity</code>
+</li>
+
+<li>
+  再过 <b>3 天</b>仍无动静 → PR 被自动关闭
+</li>
+
+<li>
+  查错看 <code>ValidationFailureGuide.md</code>
+</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "20px" }}>
+
+      <b>审核人：</b>由 Windows 程序包管理器管理员和社区 moderator 审阅；Microsoft 保留以任何理由拒绝提交的权利。
+
+</div>
+
+<div className="hl" style={{ marginTop: "14px", borderLeftColor: "#6366f1" }}>
+
+      <b>合并后：</b>清单进入面向公众的 Windows 程序包管理器源，通常<b>一两天内</b>用户就能 <code>winget install</code> 到你贡献的软件。注意区分「GitHub 开源仓库里的清单」和「面向公众的 winget 源」——两者不是一回事。
+
+</div>

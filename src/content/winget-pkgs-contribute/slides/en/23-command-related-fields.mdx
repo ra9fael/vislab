@@ -1,0 +1,102 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Command Fields',
+  title: 'Command-Related Fields',
+};
+
+<div className="hl" style={{ marginBottom: '10px' }}>
+  <b>Commands / PortableCommandAlias / Moniker</b> all name commands, but only the first two relate
+  to shims in <code>WinGet\\Links</code> — and their scopes are mutually exclusive.
+</div>
+
+<table style={{ fontSize: "13.2px", width: "100%" }}>
+
+<tr>
+
+<th>Field</th>
+
+<th>File</th>
+
+<th>Purpose</th>
+
+<th>Links / PATH</th>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>Commands</code>
+</td>
+
+<td>installer.yaml</td>
+
+<td>
+  Post-install commands; <code>--command</code> filters on it
+</td>
+
+<td>
+  <b>Bare portable only:</b> <code>Commands\[0\]</code> names the shim (+ .exe);{' '}
+  <code>--rename</code> wins
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>PortableCommandAlias</code>
+</td>
+
+<td>
+  installer.yaml → <code>NestedInstallerFiles\[\]</code>
+</td>
+
+<td>Alias for a nested portable exe, ≤40 chars</td>
+
+<td>
+  Names each nested shim; <b>Commands ignored here</b>
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>Moniker</code>
+</td>
+
+<td>defaultLocale</td>
+
+<td>
+  Package short name, e.g. <code>winget install proxycrab</code>
+</td>
+
+<td>
+  <b>Never touches PATH</b>
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>AppsAndFeaturesEntries</code>
+</td>
+
+<td>installer.yaml</td>
+
+<td>ARP registry entry</td>
+
+<td>No PATH change</td>
+
+</tr>
+
+</table>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#6366f1' }}>
+  <b>Non-portable installers (nullsoft / inno / msi / exe):</b> normal install, <b>no Links shim</b>
+  ; <code>Commands</code> is metadata only — leaving it blank is correct. <b>Known gap:</b>{' '}
+  winget-cli#4054 — <code>--command</code> ignores PortableCommandAlias.
+</div>

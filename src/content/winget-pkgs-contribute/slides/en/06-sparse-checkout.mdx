@@ -1,0 +1,53 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Sparse Checkout',
+  title: 'Sparse Checkout',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>It is a local filter only.</b> It tells git which directories to materialize on disk. It
+  creates nothing on the remote — a publisher folder that does not exist yet is the normal case for
+  a first submission.
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> First submission is fine
+</h3>
+<pre data-lang="bash" className="code">
+  {
+    'git sparse-checkout set manifests/l/Lertaro Tools\ngit checkout          # tree is empty\nmkdir -p manifests/l/Lertaro\ngit add manifests/l/Lertaro/Lertaro/5.9.7/'
+  }
+</pre>
+<p style={{ marginTop: '6px' }}>
+  You create the directory locally; it appears on the remote only after push.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> Path must be inside the cone
+</h3>
+
+<p>Adding files outside the sparse-checkout definition is rejected:</p>
+<pre data-lang="text" className="code">
+  {'paths ... exist outside of your\nsparse-checkout definition'}
+</pre>
+<p style={{ marginTop: '6px' }}>
+  Set the cone <b>before</b> <code>git add</code>, or use <code>git add --sparse</code>.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '12px', borderLeftColor: '#fbbf24' }}>
+  <b>Include Tools:</b> you need <code>Tools/SandboxTest.ps1</code> for testing. Requires Git
+  2.37.0+; older versions need manual <code>.git/info/sparse-checkout</code> editing.
+</div>

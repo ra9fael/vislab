@@ -26,7 +26,7 @@ tutorials/<slug>/index.html       → src/content/<slug>/main.tsx
 ```
 src/
 ├── site/        首页：卡片墙、搜索、标签筛选。不依赖任何 content 的实现细节，只读 meta.json
-├── shared/      跨条目复用：doc 版式（教程）、deck 引擎（幻灯片，P2 接入）、UI 小组件
+├── shared/      跨条目复用：doc 版式（教程）、deck 引擎（幻灯片）、UI 小组件
 ├── content/     每个条目一个目录，自带 meta.json + 入口 + 私有组件
 └── styles/      设计令牌与全局基础样式
 ```
@@ -78,9 +78,31 @@ dist/       tutorials/github-pages-deploy/index.html
 单文件由 `scripts/build-single.mjs` 逐条构建（`vite-plugin-singlefile` 要求单入口），
 构建后自检产物无任何外链。这个目录的存在意义是：**离线演示、邮件/微信外发、U 盘拷贝**。
 
+## 幻灯片引擎（`shared/deck`）
+
+两个 deck（`demos/html-slides-101`、`tutorials/winget-pkgs-contribute`）共用一套引擎，入口只有 4 个概念：
+
+- `slides`：`{ id, title, group?, Component }[]`，由各条目的 `slides.ts` / `slides/{zh,en}/index.ts` 汇总
+- `Deck`：舞台、翻页、转场、Toast 根节点
+- `DeckBar` / `DeckOverlays`：底栏与目录抽屉、概览墙
+- 功能开关：`toc / wall / help / dots / progress / fullscreen / language / bar / clickToAdvance`
+
+版式有两档：`scaleMode="fixed"`（1280×720 定尺，整体缩放）与 `fluid`（自适应宽度）。
+单页内容超高的处理是等比缩小（`useBodyFit`，最低 75%），**不出现滚动条** —— 演示时没人会去滚 slide。
+
+内容用 MDX 写，代码高亮在构建期完成：
+
+- 围栏代码块走 `rehype-pretty-code`（只能放在 MDX 顶层）
+- 嵌在卡片里的代码写 `<pre data-lang="bash">{JSON}</pre>`，由 `build/mdx-code-blocks.ts`
+  在 MDX 编译前换成 `<CodeBlock html={…} />`（shiki `structure:'inline'`）
+- 因此产物里既没有高亮运行时，也没有 CDN 请求；`CodeBlock` 只负责渲染上色好的 HTML
+
+双语 deck 按语言拆 chunk：`slides/zh/index.ts` 与 `slides/en/index.ts` 各自 eager 一份目录元数据
+（标题、分组即时可用），正文组件按语言动态 `import()`，切换语言才加载另一份。
+
 ## 为什么没引 reveal.js / Slidev
 
-评估结论（P2 会再验一遍）：
+评估结论（P2 已按此实现）：
 
 | 需求                             | reveal.js  | Slidev     | 自写 Deck                 |
 | -------------------------------- | ---------- | ---------- | ------------------------- |

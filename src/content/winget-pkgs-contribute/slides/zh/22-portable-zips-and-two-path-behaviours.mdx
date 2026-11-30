@@ -1,0 +1,51 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Portable / ZIP',
+  title: 'ZIP 免安装形态与两种 PATH 行为',
+};
+
+<div className="hl" style={{ marginBottom: "10px" }}>
+
+      <b>形态：</b><code>InstallerType: zip</code> \+ <code>NestedInstallerType: portable</code>，按 <code>NestedInstallerFiles</code> 为每个 exe 建命令入口（多个 exe 写多条，各配 <code>PortableCommandAlias</code>）。仅支持 zip。<b>选型：</b>纯单文件、或归档内多个 exe 但互不依赖同目录文件 → 用默认；exe 运行时需加载同目录 DLL / 资源 → 设 <code>true</code>。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> 默认：Links 里建 shim
+</h3>
+
+        <pre data-lang="text" className="code">{"# fzf：单文件 CLI，不设该字段\nNestedInstallerFiles:\n- RelativeFilePath: fzf.exe\n  PortableCommandAlias: fzf"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  <code>WinGet\\Links\\fzf.exe</code> 短链接；Links 本身已在 PATH，<b>不新增条目</b>。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> 设 true：整个目录进 PATH
+</h3>
+
+        <pre data-lang="text" className="code">{"# Ventoy：多文件 + 同目录资源\nArchiveBinariesDependOnPath: true\nNestedInstallerFiles:\n- RelativeFilePath: ventoy-1.1.17/Ventoy2Disk.exe\n  PortableCommandAlias: Ventoy2Disk"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  安装目录被<b>整条追加进 PATH</b>，其中所有 exe 均可直接调用。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px", borderLeftColor: "#6366f1" }}>
+
+      <b>为何非设 true：</b>exe 经 symlink 启动时 <code>current\_exe()</code> 返回 Links 路径，<b>找不到同目录的 DLL / 资源</b>（winget-cli#2711），表现为缺 DLL 或 <code>0xC000027B</code>。<br />
+      <b>长路径成因：</b>源码 <code>PortableFlow.cpp</code> 中目录名 = <code>packageId + "\_" + source</code>，形似哈希的尾部是<b>源标识符</b>（区分不同源的同名包）。两种行为<b>互斥</b>，portable 包必然动 PATH。
+
+</div>

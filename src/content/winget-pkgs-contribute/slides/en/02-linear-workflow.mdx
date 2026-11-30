@@ -1,0 +1,108 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Overview',
+  title: 'Linear Workflow',
+};
+
+<div className="flow">
+
+<div className="step">
+  <span className="ic">1️⃣</span>
+  <span className="t">Eligibility</span>
+  <span className="d">
+    Step 1<br />
+    P3–4
+  </span>
+</div>
+<span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">2️⃣</span>
+  <span className="t">Prepare Repo</span>
+  <span className="d">
+    Step 2<br />
+    P5–10
+  </span>
+</div>
+<span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">3️⃣</span>
+  <span className="t">Generate</span>
+  <span className="d">
+    Step 3<br />
+    P11–18
+  </span>
+</div>
+<span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">4️⃣</span>
+  <span className="t">Review YAML</span>
+  <span className="d">
+    Step 4<br />
+    P19–24
+  </span>
+</div>
+<span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">5️⃣</span>
+  <span className="t">Sandbox Test</span>
+  <span className="d">
+    Step 5<br />
+    P25–28
+  </span>
+</div>
+<span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">6️⃣</span>
+  <span className="t">Open PR</span>
+  <span className="d">
+    Step 6<br />
+    P29–31
+  </span>
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '18px' }}>
+  <b>Order:</b> Fork + clone + sparse-checkout → <code>wingetcreate new &lt;URL&gt;</code> → review
+  YAML → sandbox install test → place files → push → open PR → watch labels.
+  <br />
+  <span className="no">Do not reorder:</span> without a clone there is no{' '}
+  <code>Tools/SandboxTest.ps1</code> to test with; submitting before an install test is likely to be
+  rejected.
+</div>
+
+<div className="grid g3" style={{ marginTop: "16px" }}>
+
+<div className="card">
+
+<h3>🎯 One PR, one version</h3>
+
+<p>Exactly one complete manifest set for one version of one package.</p>
+
+</div>
+
+<div className="card">
+
+<h3>📄 Manifests only</h3>
+
+<p>README, doc/, spelling and tool changes belong in a separate PR.</p>
+
+</div>
+
+<div className="card">
+
+<h3>🔒 Stable official URL</h3>
+
+<p>
+  Version-pinned publisher URL. <span className="no">No</span> floating /latest links.
+</p>
+
+</div>
+
+</div>

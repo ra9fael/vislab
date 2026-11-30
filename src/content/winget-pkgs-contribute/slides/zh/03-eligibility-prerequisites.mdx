@@ -1,0 +1,89 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 1 · Prerequisites',
+  title: '提交资格与前置条件',
+};
+
+<div className="grid g2">
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.3)" }}>
+
+<h3>
+  <span className="ok">✔</span> 必须满足
+</h3>
+
+<ul>
+
+<li>拥有一个 GitHub 账号</li>
+
+<li>
+  安装程序类型在支持列表内（<b>MSIX / MSI / EXE / ZIP</b> 等）
+</li>
+
+<li>
+  支持<b>非交互安装</b>（可显示进度，不得要求输入）
+</li>
+
+<li>
+  有<b>官方、稳定、版本固定</b>的下载 URL
+</li>
+
+</ul>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> 目前不接受
+</h3>
+
+<ul>
+
+<li>脚本型安装程序（.ps1 / .bat 等）</li>
+
+<li>字体包</li>
+
+<li>
+  独立 / 绿色版可执行文件（早期策略）
+  <span style={{ color: '#68768f' }}>　※ portable 现已单独支持</span>
+</li>
+
+<li>需要人工交互、无法静默的安装包</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "20px" }}>
+
+      <b>CLA 协议：</b>首次提交 PR 时 CLA 机器人会提示签署，按指引点一下即可；签一次，之后所有微软开源仓库通用。
+
+</div>
+
+<div className="grid g2" style={{ marginTop: "18px" }}>
+
+<div className="card">
+
+<h3>🧰 要装的工具</h3>
+
+<p>
+  Windows 程序包管理器（Win10/11 自带）+ <code>Microsoft.WingetCreate</code>
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>💡 拿不准时</h3>
+
+<p>
+  涉及策略 / 规范争议的问题，先在仓库开 Issue 讨论；常规清单提交<b>无需</b>先开 Issue。
+</p>
+
+</div>
+
+</div>

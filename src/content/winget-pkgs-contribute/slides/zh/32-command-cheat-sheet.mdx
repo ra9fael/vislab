@@ -1,0 +1,39 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Cheat Sheet',
+  title: '命令速查卡（完整版）',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+
+        <pre data-lang="bash" className="code">{"# ① 装工具 + 网页 Fork（Windows 终端）\nwinget install Microsoft.WingetCreate\n\n# ② 克隆自己的 fork（拿到 Tools/）\n$fork = \"https://github.com/<用户名>/winget-pkgs.git\"\ngit clone --filter=blob:none --no-checkout $fork\ngit sparse-checkout set manifests/l/Lertaro Tools\ngit checkout\ngit switch -c Lertaro.Lertaro-5.9.7\n\n# ③ 生成清单（cd 到工作目录）\ncd <clone 的仓库根目录>\nwingetcreate new <URL-x64> <URL-arm64>\n# 备选：komac new（须带 --output 才落盘）\n# → manifests/a/Publisher/App/1.2.3/ 三个 yaml"}</pre>
+
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+
+        <pre data-lang="bash" className="code">{"# ④ 沙箱里测（推荐，用刚 clone 的 Tools）\ncd <fork>/Tools\n./SandboxTest.ps1 <版本目录>\n\n# ⑤ 本机备选（管理员）\nwinget settings --enable LocalManifestFiles\nwinget install --manifest <目录>\n\n# ⑥ 放文件 → 提交 → 推送 → 开 PR\ngit add manifests/<...>\ngit commit -m \"New package: <Id> version <版本>\"\ngit push -u origin <分支名>"}</pre>
+
+<div className="card">
+
+<h3>🔗 关键文档</h3>
+
+<p style={{ fontSize: '13.2px' }}>
+  README · CONTRIBUTING · Authoring.md · FirstContribution.md · ValidationFailureGuide.md ·
+  Policies.md
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "12px" }}>
+
+      <b>首次提交决策树（简版）：</b>无重复 PR → 已 fork 并 clone → 只有一个版本 → 无非 manifest 文件 → URL 稳定官方 → 能静默安装 → 沙箱测试通过 → 放对目录提交 → 盯 label。任何一环「否」，先修它。
+
+</div>

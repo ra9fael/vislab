@@ -1,0 +1,66 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Silent Install Policy',
+  title: '静默安装要求与出处',
+};
+
+<div className="hl" style={{ marginBottom: "10px" }}>
+
+      <b>准确表述：</b>要求的是<b>非交互模式</b>，不是「必须带某个静默参数」。允许显示进度 UI（<code>silentWithProgress</code>），但<b>不得要求用户输入</b>；需要人工点击才能装完的包会被拦下。
+
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>① 官方提交期望</h3>
+
+<p>
+  Microsoft Learn《Submit your manifest to the repository》→ <b>Submission expectations</b>：
+</p>
+
+<pre style={{ fontSize: '12.6px' }}>The installer supports non-interactive modes.</pre>
+
+<p style={{ marginTop: '6px' }}>当前最权威的一句话依据。</p>
+
+</div>
+
+<div className="card">
+
+<h3>② 早期文档措辞</h3>
+
+<p>Microsoft Learn《Create your package manifest》→ Tips and best practices（2020 年加入）：</p>
+
+<pre style={{ fontSize: '12.6px' }}>
+  All tools must support a silent install. If you have an executable that does not support a silent
+  install, then we cannot provide that tool at this time.
+</pre>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>③ 仓库实际执行</h3>
+
+<p>
+  <b>doc/Policies.md</b> 要求无人值守；<code>Interactive-Only-Installer</code> 标签是{' '}
+  <b>blocking issue</b>。
+</p>
+
+<p style={{ marginTop: '6px' }}>
+  <code>labelAdded.interactiveOnlyInstaller.yml</code> 自动加 <b>Blocking-Issue</b> /{' '}
+  <b>Needs-Author-Feedback</b> / Validation-Guide，并回复指向 winget-cli#823。
+  <code>License-Blocks-Install</code> 同为阻断项。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px", borderLeftColor: "#fbbf24" }}>
+
+      <b>易混淆点：</b><code>InstallModes: interactive</code> 是 <b>schema 合法值</b>，只描述安装器支持的模式，<b>不等于仓库会接受</b>「仅 interactive」的包。komac 探到它不代表判定失败：<code>InstallerType: nullsoft</code> 时客户端会自动补 <code>/S</code>，应确认是否同时具备 silent 模式，并检查 installer.yaml 有无 <code>InstallerSwitches.Silent</code>。
+
+</div>

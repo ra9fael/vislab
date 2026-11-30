@@ -25,12 +25,12 @@ export default defineConfig({
     {
       name: 'subpath',
       use: { ...devices['Desktop Chrome'] },
-      testMatch: /site\.spec\.ts/,
+      testMatch: /(site|deck)\.spec\.ts/,
     },
     {
       name: 'mobile',
       use: { ...devices['Pixel 5'] },
-      testMatch: /site\.spec\.ts/,
+      testMatch: /(site|deck)\.spec\.ts/,
     },
     {
       name: 'single',

@@ -1,0 +1,65 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Komac Output',
+  title: 'Komac Output Behaviour',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+
+<pre style={{ fontSize: '12.4px' }}>
+  <span className="c">// v2.17.1 update order (issue #1918)</span>
+  <span className="k">if</span> self.dry\_run &#123; print\_changes(...);{' '}
+  <span className="k">return</span> Ok(()); &#125; <span className="c">// print only</span>
+  <span className="k">let</span> submit\_option = SubmitOption::prompt(...)?;
+  <span className="c">// throws if Submit fails</span>
+  <span className="k">if let</span> Some(output) = self.output.as\_ref() &#123;
+  changes.write\_to(...) &#125; <span className="c">// never reached</span>
+</pre>
+
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>① No write by default</h3>
+
+<p>
+  Only an explicit <code>--output</code> triggers <code>write\_to</code>; otherwise the changes stay
+  in memory.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>② Write comes after submit</h3>
+
+<p>
+  If branch creation (CreateRef) fails after choosing Submit, <code>?</code> returns the whole
+  function — <b>even with --output, the directory may be empty</b>.
+</p>
+
+</div>
+
+<div className="hl" style={{ borderLeftColor: '#fbbf24' }}>
+  <b>Result:</b> YAML printed in the terminal, no files on disk, no branch or PR on the fork.
+</div>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#6366f1' }}>
+  <b>What survives:</b> printed YAML (scroll up and copy) · token in local config · clean fork with
+  no branch, so a rerun will not collide · downloaded installer in temp (binary, not a manifest).
+</div>
+
+<div className="hl" style={{ marginTop: '10px' }}>
+  <b>Version note:</b> issue #1918 was closed by #1942 on 2026-11-01. Newer builds may add an "exit
+  and save" option — run <code>komac update --help</code> and check for a flag such as{' '}
+  <code>--exit</code>.
+</div>

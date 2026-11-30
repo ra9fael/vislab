@@ -1,0 +1,63 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: "Step 5 · Don't Submit Yet",
+  title: 'Complete Install Testing First',
+};
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)", marginBottom: "14px" }}>
+
+<h3>
+  <span className="no">✘</span> The Submit? prompt is not permission to submit
+</h3>
+
+<p>
+  <code>Manifest validation succeeded: True</code> only means the YAML passes schema checks. It says
+  nothing about whether the installer actually installs, writes the right registry version, or works
+  on a clean machine. Choosing <b>yes</b> here forks, creates a branch and opens a PR immediately.
+</p>
+
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> Correct order
+</h3>
+
+<p>
+  Generate → answer <b>No</b> to Submit → validate → <b>sandbox install test</b> → fix issues → then
+  submit with <code>wingetcreate submit</code> or manual git.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>Schema cannot verify</h3>
+
+<p>
+  Silent install succeeds · installed version equals PackageVersion · publisher / name match ARP.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>If you already chose yes</h3>
+
+<p>
+  Close the PR, keep the local manifests, test locally, then reopen or submit again. Do not push
+  fixes before testing.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '14px', borderLeftColor: '#fbbf24' }}>
+  <b>Why a sandbox:</b> the repository's validation pipeline installs the package on a clean Windows
+  image. Local libraries already present on your machine can hide missing dependencies.
+</div>

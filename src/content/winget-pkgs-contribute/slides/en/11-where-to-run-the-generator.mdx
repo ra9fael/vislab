@@ -1,0 +1,58 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Where to Run',
+  title: 'Where to Run the Generator',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>Run it in the root of the cloned repository.</b> The generator writes to{' '}
+  <code>manifests/&lt;letter&gt;/&lt;Publisher&gt;/&lt;App&gt;/&lt;Version&gt;/</code> — exactly the
+  path the repository requires — so the files are ready for <code>git add</code>. No temp directory,
+  no copying.
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+<pre data-lang="bash" className="code">{"# Windows PowerShell / CMD / Terminal\nwinget install Microsoft.WingetCreate\ncd D:/dev/github/winget-pkgs\nwingetcreate new <URL-x64> <URL-arm64>"}</pre>
+<p style={{ marginTop: "8px" }}>
+Multiple URLs are space-separated on the command line (comma-separated in the interactive prompt).
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>Environment notes</h3>
+
+<ul>
+
+<li>
+  Windows 10/11 only — wingetcreate is not available on WSL / Linux / macOS. Use <b>Komac</b> for
+  cross-platform work.
+</li>
+
+<li>
+  No admin rights needed to generate. Elevation is only needed later for{' '}
+  <code>LocalManifestFiles</code>.
+</li>
+
+<li>
+  Output lands in the current directory; use <code>-o &lt;dir&gt;</code> to override.
+</li>
+
+<li>
+  Prerequisite: the sparse-checkout cone already includes <code>manifests/l/Lertaro</code>.
+</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '12px', borderLeftColor: '#fbbf24' }}>
+  <b>Use a separate directory only</b> for repeated experiments, or when updating an existing
+  package and you want to avoid overwriting files.
+</div>

@@ -1,0 +1,79 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · PATH Management',
+  title: 'PATH 膨胀的治理',
+};
+
+<div className="hl" style={{ marginBottom: "10px" }}>
+
+      <b>安装时无法关闭：</b>该字段写在<b>上游 manifest</b>，客户端无开关覆盖；删掉它提交 PR 会把包弄坏。只能在使用侧治理。
+
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>① 最彻底：不装</h3>
+
+<p>
+  GUI 工具、带同目录资源、不在终端敲命令 —— 直接解压到固定目录，自建快捷方式。上游若有 MSI/EXE
+  版更优：有 ARP 与开始菜单，<b>完全不碰 PATH</b>。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>② 缩短条目</h3>
+
+<p>
+  <code>--location "D:/Tools/Ventoy"</code> 绕过默认拼接；或设 <code>portablePackageUserRoot</code>{' '}
+  改全局根。<b>只缩短不消除</b>，仅对之后新装生效。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>③ 清空条目</h3>
+
+<p>
+  移除 PATH 中的 <code>Packages</code> 条目（<b>保留 Links</b>），改用 <code>$PROFILE</code>{' '}
+  函数启动，
+  <b>
+    务必带 <code>-WorkingDirectory</code>
+  </b>{' '}
+  指向真实目录。
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px", marginTop: "10px" }}>
+
+<div>
+
+        <pre data-lang="powershell" className="code">{"# ③ 备份后删条目（勿用 setx，会截断）\n$p = [Environment]::GetEnvironmentVariable('Path','User')\n$p | Out-File \"$env:USERPROFILE\\path-backup.txt\"\n$k = $p -split ';' | Where-Object {\n    $_ -and $_ -notmatch '\\\\WinGet\\\\Packages\\\\' }\n[Environment]::SetEnvironmentVariable('Path',($k -join ';'),'User')"}</pre>
+
+</div>
+
+<div>
+
+        <pre data-lang="powershell" className="code">{"# $PROFILE 里包装，PATH 一条都不占\nfunction ventoy {\n  $d = 'D:/Tools/Ventoy'\n  Start-Process \"$d/Ventoy2Disk.exe\" -WorkingDirectory $d -Verb RunAs\n}"}</pre>
+
+<p style={{ marginTop: '6px', fontSize: '13.2px' }}>
+  用<b>函数而非 symlink</b>：symlink 会以 Links 为启动目录，正是上页所述故障的成因。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px", borderLeftColor: "#fbbf24" }}>
+
+      <b>代价：</b>ARP / PortableIndex 不受手动改 PATH 影响 —— <code>winget upgrade</code> 会<b>把条目加回来</b>（每次升级后需重做 ③），<code>uninstall</code> 可能仅报 warning。<b>长期：</b>等上游出 MSI，或跟进 winget-cli #2711 / #5105 / #6450；PATH 逼近 2047 字符可用 <code>%WINGETP%</code> 变量嵌套急救，但属治标。
+
+</div>

@@ -5,5 +5,6 @@
   "description": "从确认软件身份到提交 PR 通过校验：写 manifest、跑 wingetcreate、沙箱验证、PR 规则与常见拒收原因。",
   "tags": ["winget", "Windows", "开源贡献", "幻灯片"],
   "date": "2026-11-12",
-  "renderer": "static"
+  "preview": "preview.png",
+  "renderer": "react"
 }

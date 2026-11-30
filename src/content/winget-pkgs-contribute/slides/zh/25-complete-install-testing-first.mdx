@@ -1,0 +1,65 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: "Step 5 · Don't Submit Yet",
+  title: '提交前须完成安装测试',
+};
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)", marginBottom: "14px" }}>
+
+<h3>
+  <span className="no">✘</span> Submit 提问不等于可以提交
+</h3>
+
+<p>
+  <code>Would you like to submit your manifest?</code> 选 Yes → <b>立刻帮你 fork + 开 PR</b>，
+  <b>完全不经过安装测试</b>。<br />
+  它做的 <code>Manifest validation succeeded: True</code> <b>只是 schema 语法校验</b>（字段格式 /
+  长度 / 类型），<b>不等于这个包能装上</b>。
+</p>
+
+</div>
+
+<div className="grid g2" style={{ gap: "16px" }}>
+
+<div className="card">
+
+<h3>🚦 已选择 Yes 的处理方式</h3>
+
+<ul>
+
+<li>
+  浏览器 device 页面<b>直接关掉</b>，别输验证码
+</li>
+
+<li>
+  回终端 <b>Ctrl+C</b> 终止等待
+</li>
+
+<li>
+  文件早已存盘，<b>不受影响</b>，继续往下测
+</li>
+
+</ul>
+
+</div>
+
+<div className="card">
+
+<h3>🔁 测完再补交：用 submit</h3>
+
+        <pre data-lang="powershell" className="code">{"# 不用重跑 new！直接提交已有目录\nwingetcreate submit --token <PAT> \\\n  D:/work/manifests/l/Publisher/App/1.2.3"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  PAT：<code>public\_repo</code> 权限，classic token。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "14px" }}>
+
+      <b>真正要验的三件事（schema 验不了）：</b>① 能否<b>静默</b>装成功 · ② 装完注册表版本是否等于 PackageVersion · ③ 发布者 / 名称是否对得上 —— 接下来两页就讲怎么测。
+
+</div>

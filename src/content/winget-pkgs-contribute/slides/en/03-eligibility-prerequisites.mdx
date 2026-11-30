@@ -1,0 +1,59 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 1 · Prerequisites',
+  title: 'Eligibility & Prerequisites',
+};
+
+<div className="grid g2">
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.3)" }}>
+
+<h3>
+  <span className="ok">✔</span> Required
+</h3>
+
+<ul>
+
+<li>A GitHub account</li>
+
+<li>A supported installer type (MSIX / MSI / EXE / ZIP …)</li>
+
+<li>
+  <b>Non-interactive install</b> — progress UI is fine, user input is not
+</li>
+
+<li>
+  An <b>official, stable, version-pinned</b> download URL
+</li>
+
+</ul>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> Not accepted
+</h3>
+
+<ul>
+
+<li>Script installers (.ps1 / .bat)</li>
+
+<li>Font packages</li>
+
+<li>Standalone/green executables (early policy — portable is now supported separately)</li>
+
+<li>Installers that require user interaction</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '20px' }}>
+  <b>CLA:</b> the CLA bot prompts on your first PR; sign once and it applies to all Microsoft
+  open-source repos.
+</div>

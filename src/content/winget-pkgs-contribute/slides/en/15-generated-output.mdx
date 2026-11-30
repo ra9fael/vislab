@@ -1,0 +1,102 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · What You Get',
+  title: 'Generated Output',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+<pre data-lang="text" className="code">{"manifests/\n└── a/\n    └── Publisher/\n        └── App/\n            └── 1.2.3/\n                ├── Publisher.App.yaml\n                ├── .installer.yaml\n                └── .locale.en-US.yaml"}</pre>
+<p style={{ marginTop: "8px" }}>
+Generated in the repository layout, so it is <b>already in the submission path</b> and can be added directly with <code>git add</code>.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>📄 Three files</h3>
+
+<table style={{ fontSize: "13.2px" }}>
+
+<tr>
+
+<th>File</th>
+
+<th>Content</th>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>&lt;Id&gt;.yaml</code>
+</td>
+
+<td>version: id + version + default locale</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>&lt;Id&gt;.installer.yaml</code>
+</td>
+
+<td>installer: arch / URL / SHA256 / switches</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>&lt;Id&gt;.locale.en-US.yaml</code>
+</td>
+
+<td>defaultLocale: publisher / name / licence / tags</td>
+
+</tr>
+
+</table>
+
+<p style={{ marginTop: '10px' }}>
+  The generated <code>\# Created using wingetcreate</code> header and schema comment must be kept.
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g3" style={{ marginTop: "12px" }}>
+
+<div className="card">
+
+<h3>➡️ Validate</h3>
+
+<p>
+  <code>winget validate --manifest &lt;version-dir&gt;</code>
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>➡️ Commit manually</h3>
+
+<p>Already in place — just add. A temp directory would need copying.</p>
+
+</div>
+
+<div className="card">
+
+<h3>➡️ Tool submits</h3>
+
+<p>
+  Answer <b>yes</b> to the final Submit? prompt to auto-open a PR.
+</p>
+
+</div>
+
+</div>

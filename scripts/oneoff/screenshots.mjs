@@ -11,6 +11,7 @@ mkdirSync(OUT, { recursive: true });
 const pages = [
   { name: 'home', path: '/' },
   { name: 'tutorial-github-pages', path: '/tutorials/github-pages-deploy/' },
+  { name: 'deck-slides101', path: '/demos/html-slides-101/' },
 ];
 
 const viewports = [

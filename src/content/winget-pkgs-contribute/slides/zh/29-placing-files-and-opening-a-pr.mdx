@@ -1,0 +1,76 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 6 · Commit & Pull Request',
+  title: '放入文件与发起 PR',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card">
+
+<h3>📁 ① 目录与文件名规范</h3>
+
+        <pre data-lang="text" className="code">{"manifests/m/Microsoft/WinTerminal/1.6.10571.0/\n  ├─ Microsoft.WinTerminal.yaml\n  ├─ .locale.en-US.yaml\n  └─ .installer.yaml"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  命名：<code>&lt;Id&gt;.yaml</code>（version）、<code>&lt;Id&gt;.locale.&lt;语言&gt;.yaml</code>、
+  <code>&lt;Id&gt;.installer.yaml</code>。目录层级必须与 manifest 字段一致。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🚀 ② 提交并推送</h3>
+
+        <pre data-lang="bash" className="code">{"git add manifests/l/Lertaro/Lertaro/5.9.7\n\ngit commit -m \"New package: Lertaro.Lertaro version 5.9.7\"\n\ngit push -u origin Lertaro.Lertaro-5.9.7"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  分支名惯例 <code>&lt;Id&gt;-&lt;版本&gt;</code>（连字符）。更新包时 commit 把{' '}
+  <code>New package</code> 换成 <code>New version</code>。
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g3" style={{ marginTop: "12px" }}>
+
+<div className="card">
+
+<h3>🔀 ③ 网页开 PR</h3>
+
+<p>
+  push 后 GitHub 弹 <b>Compare &amp; pull request</b>；确认 base ={' '}
+  <code>microsoft/winget-pkgs / master</code>。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>☑️ ④ 勾选自检项</h3>
+
+<p>PR 模板逐项确认：已签 CLA · 无重复 PR · 已 validate · 已安装测试。</p>
+
+</div>
+
+<div className="card">
+
+<h3>🤖 ⑤ 也可全自动</h3>
+
+<p>
+  <code>wingetcreate</code> / <b>Komac</b> 可代你 fork、建分支、开 PR。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "12px", borderLeftColor: "#6366f1" }}>
+
+      <b>分支名无强制规范：</b>审核依据 <b>manifest 目录与文件名</b>，与分支名无关。wingetcreate 自动生成的格式为 <code>&lt;Id&gt;-&lt;版本&gt;</code>（连字符，末尾可带 GUID），建议保持一致；<span className="no">不宜全用点号</span>，以免与 Identifier 自身分隔符混淆。<br />
+      <b>两种提交方式：</b><span className="pill cy">A · 全自动</span>Winget-Create / Komac 代提交　<span className="pill">B · 手动 git</span>自己 fork、建分支、push、开 PR。
+
+</div>

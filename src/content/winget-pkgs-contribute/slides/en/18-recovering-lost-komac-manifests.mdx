@@ -1,0 +1,67 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Recovery',
+  title: 'Recovering Lost Komac Manifests',
+};
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>① Copy from terminal</h3>
+
+<p>
+  If the window is still open, scroll up, copy the three printed YAML blocks into files and submit
+  manually. No rerun needed.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>② Rerun with output</h3>
+
+<p>
+  Pass <code>--output</code> explicitly and{' '}
+  <b>
+    omit <code>--submit</code>
+  </b>
+  . Choose <b>Write to files / Exit</b> in the prompt, never Submit.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>③ Submit afterwards</h3>
+
+<p>
+  Files land in <code>./manifests/y/Yricky/proxycrab/1.2.0/</code>; then decide between tool
+  submission and a manual push.
+</p>
+
+</div>
+
+</div>
+
+<div style={{ marginTop: '12px' }}>
+  <pre data-lang="powershell" className="code">
+    {
+      '# Rerun: explicit output, no submit (single line)\nkomac update Yricky.proxycrab --version 1.2.0 --urls <URL> --output ./manifests'
+    }
+  </pre>
+</div>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#fbbf24' }}>
+  <b>Important:</b> "do not choose Submit, save locally" only works{' '}
+  <b>
+    with <code>--output</code>
+  </b>
+  . <code>--dry-run</code> never produces files.
+</div>
+
+<div className="hl" style={{ marginTop: '10px' }}>
+  <b>Generation is deterministic:</b> same version + same URLs → same SHA256 and fields. A rerun
+  only re-downloads the installer to hash it again.
+</div>

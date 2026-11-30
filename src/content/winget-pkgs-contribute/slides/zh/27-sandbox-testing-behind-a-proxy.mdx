@@ -1,0 +1,81 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 5 · Behind a Proxy',
+  title: '代理环境下的沙盒测试',
+};
+
+<div className="hl" style={{ borderLeftColor: "#fbbf24", marginBottom: "12px" }}>
+
+      <b>根因（issue #457887）：</b><code>wsb list</code> / <code>wsb stop</code> / <code>WindowsSandbox</code> 等<b>本地管理命令</b>经 <b>gRPC</b> 与本机 Sandbox 服务通信，继承了指向回环代理的 <code>HTTP\_PROXY</code> / <code>HTTPS\_PROXY</code>，<b>HTTP/2 无法建立</b> → 表现为 <span className="no">Windows Sandbox failed to initialize</span>。<b>矛盾点：</b>宿主机下载 GitHub 依赖<b>仍需代理</b>，不能整体关掉。
+
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> ① 本地命令剥离代理
+</h3>
+
+<p>
+  新增 <code>Invoke-WithoutProxyEnvironment</code>：调用前临时清空 <code>HTTP\_PROXY</code> /{' '}
+  <code>HTTPS\_PROXY</code> / <code>ALL\_PROXY</code>，<code>finally</code> 恢复。用于{' '}
+  <code>wsb list</code>、<code>wsb stop</code>、<code>WindowsSandbox</code>。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> ② 沙盒内改用宿主 IP
+</h3>
+
+<p>
+  沙盒有独立网络栈，<code>127.0.0.1:7897</code> 在沙盒内<b>不可达</b>。补丁把回环地址改写为 Hyper-V{' '}
+  <code>vEthernet (Default Switch)</code> 的宿主 IPv4。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> ③ 放行 --proxy 参数
+</h3>
+
+<p>
+  沙盒内执行 <code>winget settings --Enable ProxyCommandLineOptions</code>，随后{' '}
+  <code>winget install</code> 带 <code>--proxy</code> 走宿主代理。
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px", marginTop: "12px" }}>
+
+<div>
+
+        <pre data-lang="bash" className="code">{"# 在仓库根目录应用补丁（3way 容错）\ngit apply --3way SandboxTest-proxy.patch\n\n# 或降低上下文匹配要求\ngit apply -C1 SandboxTest-proxy.patch\n\n# 照常测试\n./Tools/SandboxTest.ps1 manifests/l/Lertaro/Lertaro/5.9.7"}</pre>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> 切勿把改动提交进 PR
+</h3>
+
+<p>
+  <code>Tools/</code> 属<b>非 manifest 文件</b>，与清单混入同一 PR 会被驳回。测试完务必还原，并确认{' '}
+  <code>git status</code> 只含 manifests 下的文件：
+</p>
+
+        <pre data-lang="bash" className="code">{"git checkout -- Tools/SandboxTest.ps1"}</pre>
+
+</div>
+
+</div>

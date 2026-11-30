@@ -1,0 +1,39 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Fork & Clone',
+  title: 'Fork and Clone',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>Clone your own fork, not upstream.</b> You have no write access to microsoft/winget-pkgs, so
+  pushing upstream is rejected. This step must come <b>before</b> testing: the sandbox script lives
+  in the repo's <code>Tools/</code> directory.
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+  <pre data-lang="bash" className="code">
+    {
+      '# 1. Click Fork on GitHub, then:\n$fork = "https://github.com/<user>/winget-pkgs.git"\ngit clone --filter=blob:none --no-checkout $fork\ncd winget-pkgs\ngit sparse-checkout set manifests/l/Lertaro Tools\ngit checkout'
+    }
+  </pre>
+</div>
+
+<div>
+  <pre data-lang="bash" className="code">
+    {
+      '# 2. Dedicated branch (hyphen, not dots)\ngit switch -c Lertaro.Lertaro-5.9.7\n\n# 3. Keep in sync later\ngit remote add upstream <upstream-url>\ngit fetch upstream master'
+    }
+  </pre>
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '12px', borderLeftColor: '#6366f1' }}>
+  <b>Why the flags:</b> <code>--filter=blob:none</code> skips historical blobs;{' '}
+  <code>--no-checkout</code> avoids checking out everything. Combined with sparse-checkout this
+  turns hundreds of MB into a few hundred KB. <code>git checkout</code> is still required even for
+  an empty tree — it builds the index so <code>git add</code> works.
+</div>

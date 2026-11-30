@@ -1,0 +1,107 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · What You Get',
+  title: '生成的产物结构',
+};
+
+<div className="grid g2" style={{ gap: "16px" }}>
+
+<div className="card">
+
+<h3>📁 自动建好的目录树</h3>
+
+        <pre data-lang="text" className="code">{"# 默认输出到「当前工作目录」下\nmanifests/\n└── a/\n    └── Publisher/\n        └── App/\n            └── 1.2.3/\n                ├── Publisher.App.yaml\n                ├── .installer.yaml\n                └── .locale.en-US.yaml"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  已按仓库规范建好 <code>manifests/&lt;首字母&gt;/&lt;Publisher&gt;/&lt;App&gt;/&lt;版本&gt;/</code>
+  。若在仓库根目录执行，<b>此路径即为提交位置，可直接 git add</b>。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>📄 三个文件（多文件格式）</h3>
+
+<table style={{ fontSize: "13.2px" }}>
+
+<tr>
+
+<th>文件</th>
+
+<th>作用</th>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>&lt;Id&gt;.yaml</code>
+</td>
+
+<td>version：标识 + 版本 + 默认语言</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>&lt;Id&gt;.installer.yaml</code>
+</td>
+
+<td>installer：架构 / URL / SHA256 / 静默参数</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>&lt;Id&gt;.locale.en-US.yaml</code>
+</td>
+
+<td>defaultLocale：发布者 / 名称 / 许可 / 描述 / 标签</td>
+
+</tr>
+
+</table>
+
+<p style={{ marginTop: '10px' }}>
+  文件头自动带 <code>\# Created using wingetcreate</code> 和 schema 注释，<b>不要删</b>。
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g3" style={{ marginTop: "12px" }}>
+
+<div className="card">
+
+<h3>➡️ 去验证</h3>
+
+<p>
+  <code>winget validate --manifest &lt;版本目录&gt;</code>
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>➡️ 手动提交</h3>
+
+<p>在仓库内生成则直接 add；独立目录生成则复制到同名位置。</p>
+
+</div>
+
+<div className="card">
+
+<h3>➡️ 工具代提交</h3>
+
+<p>
+  最后 <b>Submit?</b> 选 yes，自动 fork + 开 PR。
+</p>
+
+</div>
+
+</div>

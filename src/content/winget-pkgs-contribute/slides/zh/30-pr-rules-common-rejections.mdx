@@ -1,0 +1,75 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 6 · PR Rules',
+  title: 'PR 规则与常见驳回原因',
+};
+
+<div className="grid g2">
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.3)" }}>
+
+<h3>
+  <span className="ok">✔ Allowed</span>
+</h3>
+
+<ul>
+
+<li>一个包版本 = 一整套多文件 manifest</li>
+
+<li>只含 manifest 文件</li>
+
+<li>使用受支持的安装程序类型</li>
+
+<li>官方、稳定、版本固定的 URL</li>
+
+<li>已本地 validate + 安装测试</li>
+
+</ul>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘ Not Allowed</span>
+</h3>
+
+<ul>
+
+<li>一个 PR 里塞两个版本</li>
+
+<li>清单改动 + 其他包的改动</li>
+
+<li>清单 + 拼写 / README / doc/ / 工具脚本</li>
+
+<li>不加 schema 头的 YAML</li>
+
+<li>用旧的 manifest 版本</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "14px" }}>
+
+      <b>发现仓库其他问题如何处理：</b>先把 manifest PR 交完，再<b>单独开一个 PR</b>去修 README / doc / 工具 / 拼写。
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px", borderLeftColor: "#fbbf24" }}>
+
+      <b>本地为测试而改的 Tools/ 必须还原：</b>如给 <code>SandboxTest.ps1</code> 打的代理补丁，仅用于本地测试。提交前执行 <code>git checkout -- Tools/SandboxTest.ps1</code>，并确认 <code>git status</code> 只含 <code>manifests/</code> 下的文件。
+
+</div>
+
+<div style={{ marginTop: "16px" }}>
+
+      <span className="pill rd">一 PR 一版本</span>
+      <span className="pill rd">仅 manifest</span>
+      <span className="pill cy">带 schema 头</span>
+      <span className="pill cy">最新 manifest 版本</span>
+
+</div>

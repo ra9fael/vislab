@@ -1,0 +1,45 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 6 · After Submit',
+  title: 'After Submission',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card">
+
+<h3>🤖 Automation</h3>
+
+<p>
+  CLA bot prompts on first contribution. The pipeline runs schema validation, URL reachability,
+  virus / PUA scanning, SmartScreen reputation and a sandbox install test, reporting through labels.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🏷 Labels to watch</h3>
+
+<p>
+  <code>Azure-Pipeline-Passed</code> · <code>Validation-Completed</code> ·{' '}
+  <code>Needs-Author-Feedback</code> · <code>Blocking-Issue</code> ·{' '}
+  <code>Error-Hash-Mismatch</code> · <code>Binary-Validation-Error</code>.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '14px', borderLeftColor: '#fbbf24' }}>
+  <b>Time limit:</b> respond to feedback promptly. A PR with no recent activity receives{' '}
+  <code>No-Recent-Activity</code> and is closed by the bot afterwards. See{' '}
+  <code>ValidationFailureGuide.md</code> for failure explanations.
+</div>
+
+<div className="hl" style={{ marginTop: '12px' }}>
+  <b>After merge:</b> the package appears once the source index is rebuilt — usually within a day or
+  two. Verify with <code>winget source update</code> then <code>winget search &lt;Id&gt;</code>, and
+  test a real <code>winget install</code> plus <code>winget upgrade</code>.
+</div>

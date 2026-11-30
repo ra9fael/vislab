@@ -1,0 +1,65 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Komac Output',
+  title: 'komac 的输出行为与执行顺序',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+
+<pre style={{ fontSize: '12.4px' }}>
+  <span className="c">// v2.17.1 update 中的顺序（issue #1918）</span>
+  <span className="k">if</span> self.dry\_run &#123; print\_changes(...);{' '}
+  <span className="k">return</span> Ok(()); &#125; <span className="c">// 只打印，不写盘</span>
+  <span className="k">let</span> submit\_option = SubmitOption::prompt(...)?;
+  <span className="c">// 选 Submit 后在此抛错</span>
+  <span className="k">if let</span> Some(output) = self.output.as\_ref() &#123;
+  changes.write\_to(...) &#125; <span className="c">// 写盘：未执行到</span>
+</pre>
+
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>① 默认不写盘</h3>
+
+<p>
+  只有显式给 <code>--output</code> 才会 <code>write\_to</code>；不加则只是内存中的 changes。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>② 写盘排在提交之后</h3>
+
+<p>
+  选 Submit 后若建分支（CreateRef）失败，<code>?</code>{' '}
+  直接返回整个函数，后面的写盘语句没有机会执行。<b>即使带了 --output 也可能为空</b>。
+</p>
+
+</div>
+
+<div className="hl" style={{ borderLeftColor: '#fbbf24' }}>
+  <b>结果：</b>终端里打印了三份 YAML，磁盘上没有 manifest 文件；fork 上分支与 PR 均未创建。
+</div>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px", borderLeftColor: "#6366f1" }}>
+
+      <b>失败后的资产盘点：</b>生成的 manifest 文件 <span className="no">未落地</span> · 终端打印的 YAML <span className="ok">可向上滚动复制</span> · <code>komac token add</code> 保存的 token <span className="ok">仍在本地配置</span> · fork 分支 / 半截 PR <span className="ok">未创建，重跑不会撞「分支已存在」</span> · 下载的安装包在临时目录，属二进制而非清单。
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px" }}>
+
+      <b>版本状态：</b>issue #1918 已于 2026-11-01 由 #1942 关闭；v2.17.1 之后的新版可能新增「退出并保存」类开关。执行 <code>komac update --help</code> 确认有无 <code>--exit</code> 一类参数，比在旧版中绕行更直接。
+
+</div>

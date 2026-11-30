@@ -1,0 +1,40 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Path Separator',
+  title: 'Path Separator Conventions',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> Git commands use /
+</h3>
+<pre data-lang="bash" className="code">
+  {'git sparse-checkout set manifests/l/Lertaro Tools\ngit add manifests/l/Lertaro/Lertaro/5.9.7/'}
+</pre>
+<p style={{ marginTop: '8px' }}>
+  Git's internal path convention is <code>/</code>. A backslash is treated as an escape character in
+  Bash / WSL / macOS.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>Shell file operations</h3>
+
+<p>
+PowerShell / CMD accept either separator, but creating nested directories needs <code>-p</code>:
+</p>
+<pre data-lang="bash" className="code">{"mkdir manifests/l/Lertaro\n# fails: parent does not exist\nmkdir -p manifests/l/Lertaro\n# works"}</pre>
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '14px', borderLeftColor: '#fbbf24' }}>
+  <b>The real cause of that error</b> is the missing <code>-p</code>, not the separator.{' '}
+  <code>winget --manifest</code> accepts both forms.
+</div>

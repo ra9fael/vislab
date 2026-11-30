@@ -1,0 +1,48 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 1 · Avoid Duplicates',
+  title: 'Check for Duplicates First',
+};
+
+<div className="hl" style={{ marginBottom: '14px' }}>
+  <b>Check all three before starting.</b> An existing package or an open PR for the same version
+  means the work is wasted.
+</div>
+
+<div className="grid g3">
+
+<div className="card">
+
+<h3>
+① Local client
+</h3>
+<pre data-lang="powershell" className="code">{"winget search <name>"}</pre>
+</div>
+
+<div className="card">
+
+<h3>② Repository</h3>
+
+<p>
+  Search <code>PackageIdentifier</code> in microsoft/winget-pkgs, and check the manifests tree.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>③ Open PRs</h3>
+
+<p>
+  Search PRs for the same identifier <b>and version</b>. One PR per package version.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '14px', borderLeftColor: '#fbbf24' }}>
+  <b>Also verify:</b> the installer URL is reachable, the publisher is the official source, and the
+  licence allows redistribution.
+</div>

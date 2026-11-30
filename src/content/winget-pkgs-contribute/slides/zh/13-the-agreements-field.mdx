@@ -1,0 +1,60 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Agreements',
+  title: 'Agreements 许可条款字段',
+};
+
+<div className="grid g2" style={{ gap: "16px" }}>
+
+<div className="card">
+
+<h3>📜 Agreements 是什么</h3>
+
+<p>
+  软件安装前需要用户<b>勾选接受的许可条款 / EULA</b>。填了之后，别人 <code>winget install</code>{' '}
+  时会先弹出条款要用户确认，静默安装还得额外加 <code>--accept-package-agreements</code>。
+</p>
+
+<p style={{ marginTop: '10px' }}>
+  一条 Agreement 包含三项：<b>AgreementLabel</b>（条款名称）、<b>AgreementUrl</b>（条款地址）、
+  <b>AgreementAcceptance</b>（如何表示接受）。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🎛️ 这个菜单怎么操作</h3>
+
+<ul>
+
+<li>
+  <b>ADD NEW ITEM</b> —— 新增一条条款，回车后逐项填上面三个字段
+</li>
+
+<li>
+  <b>SAVE AND EXIT</b> —— 保存当前（空的）并跳过，继续下一项
+</li>
+
+</ul>
+
+<p style={{ marginTop: '10px' }}>
+  ↑↓ 方向键选择，回车确认。添完一条会回到这个菜单，可继续加或退出。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "16px" }}>
+
+      <b>绝大多数情况直接选 SAVE AND EXIT。</b>只有安装过程中真的会弹出「我同意…」勾选页的软件才需要填。MIT / 开源工具、安装器本身没有 EULA 的，填了是多余的 —— 还会给别人静默安装多设一道障碍。
+
+</div>
+
+<div className="hl" style={{ marginTop: "12px", borderLeftColor: "#6366f1" }}>
+
+      <b>同类字段处理方式：</b>后续出现的「ADD NEW ITEM / SAVE AND EXIT」式菜单（Documentations 等列表型字段相同），如无需填写则选择 SAVE AND EXIT，之后仍可手动编辑 yaml 补充。
+
+</div>

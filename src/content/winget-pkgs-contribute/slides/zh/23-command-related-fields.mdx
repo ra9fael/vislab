@@ -1,0 +1,104 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Command Fields',
+  title: '命令入口字段辨析',
+};
+
+<div className="hl" style={{ marginBottom: "10px" }}>
+
+      <b>Commands / PortableCommandAlias / Moniker</b> 都叫「命令名」，但只有前两个与 <code>WinGet\\Links</code> 的 shim 有关，且<b>作用范围互斥</b>。
+
+</div>
+
+<table style={{ fontSize: "13.2px", width: "100%" }}>
+
+<tr>
+
+<th>字段</th>
+
+<th>所在文件</th>
+
+<th>作用</th>
+
+<th>与 Links / PATH 的关系</th>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>Commands</code>
+</td>
+
+<td>installer.yaml</td>
+
+<td>
+  装后可用命令 / 别名；<code>--command</code> 搜索按它过滤
+</td>
+
+<td>
+  <b>仅裸 portable</b> 时取 <code>Commands\[0\]</code> 作 shim 名，补 .exe 建 symlink（
+  <code>--rename</code> 优先）
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>PortableCommandAlias</code>
+</td>
+
+<td>
+  installer.yaml → <code>NestedInstallerFiles\[\]</code>
+</td>
+
+<td>zip 嵌套 portable 的别名，≤40 字符</td>
+
+<td>
+  决定每个嵌套 exe 的 shim 名；<b>此形态不看 Commands</b>
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>Moniker</code>
+</td>
+
+<td>defaultLocale</td>
+
+<td>
+  包级短名，供 <code>winget install proxycrab</code>
+</td>
+
+<td>
+  <b>完全不碰 PATH</b>
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+  <code>AppsAndFeaturesEntries</code>
+</td>
+
+<td>installer.yaml</td>
+
+<td>ARP 注册表登记</td>
+
+<td>不碰 PATH</td>
+
+</tr>
+
+</table>
+
+<div className="hl" style={{ marginTop: "10px", borderLeftColor: "#6366f1" }}>
+
+      <b>非 portable 安装器（nullsoft / inno / msi / exe）：</b>winget 走传统安装流程，<b>不创建任何 Links shim</b>，装到哪、写什么卸载项由安装器自己决定。此时 <code>Commands</code> 仅是元数据，填了也不会生成 shim —— 所以 komac 那行直接回车跳过是正确的。<br />
+      <b>已知割裂：</b>winget-cli#4054 记录 <code>--command</code> 只按 Commands 过滤，导致大量用 PortableCommandAlias 的 zip 包搜不到，社区请求把两者合并。
+
+</div>
