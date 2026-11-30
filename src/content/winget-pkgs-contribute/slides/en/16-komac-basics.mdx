@@ -1,0 +1,62 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Komac Basics',
+  title: 'Komac Basics',
+};
+
+<div className="hl" style={{ marginBottom: '10px' }}>
+  <b>Community-maintained, cross-platform alternative to wingetcreate.</b> <code>new</code> creates
+  interactively; <code>update &lt;Id&gt; --version … --urls …</code> regenerates a version. Both
+  produce the same three manifests.
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+  <pre data-lang="powershell" className="code">
+    {
+      '# Configure token once (stored locally)\nkomac token add · komac token update\n\n# Interactive creation\nkomac new\n\n# Regenerate, with explicit output directory\nkomac update <Id> --version <ver> --urls <URL> --output ./manifests\n\n# Other flags\nkomac update --help · --submit · --dry-run'
+    }
+  </pre>
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+
+<div className="card">
+
+<h3>🔑 token</h3>
+
+<p>
+  Persisted in local config; no need to re-add. Use <code>token update</code> to replace.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>📁 --output &lt;dir&gt;</h3>
+
+<p>
+  <b>The only flag that writes files.</b> Without it, manifests exist only in memory and are lost on
+  exit. <code>--dry-run</code> is print-only as well.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🚀 --submit / Submit</h3>
+
+<p>Forks, creates a branch and opens a PR; also offered as an interactive prompt.</p>
+
+</div>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#fbbf24' }}>
+  <b>Key difference from wingetcreate:</b> wingetcreate writes files immediately into the standard
+  tree; <b>komac does not write by default</b> — see next page.
+</div>

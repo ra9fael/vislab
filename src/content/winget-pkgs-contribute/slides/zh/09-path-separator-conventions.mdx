@@ -1,0 +1,58 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Path Separator',
+  title: '路径分隔符规范',
+};
+
+<div className="hl" style={{ marginBottom: "12px" }}>
+
+      <b>结论：git 命令一律用正斜杠 <code>/</code>。</b>git 内部路径约定就是 <code>/</code>；反斜杠在 Git Bash / WSL / macOS 里会被当成<b>转义符</b>直接吞掉，导致路径失效。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> git 命令 → 用 <code>/</code>
+</h3>
+
+        <pre data-lang="bash" className="code">{"git sparse-checkout set manifests/l/Lertaro Tools\ngit add manifests/l/Lertaro/Lertaro/5.9.7"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  clone、add、sparse-checkout、ls-files……
+  <b>
+    所有 git 子命令都统一用 <code>/</code>
+  </b>
+  ，跨平台永远不出错。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> mkdir 需带 <code>-p</code> 参数
+</h3>
+
+        <pre data-lang="bash" className="code">{"mkdir manifests/l/Lertaro\n→ mkdir.cmd: No such file or directory\n\nmkdir -p manifests/l/Lertaro\n→ 成功"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  失败原因是
+  <b>
+    缺 <code>-p</code>
+  </b>
+  （Windows 的 mkdir 默认不能一次建多级目录），<b>不是斜杠的问题</b>。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "12px", borderLeftColor: "#6366f1" }}>
+
+      <b>对照表：</b>git 命令 → <code>/</code>　·　PowerShell / CMD 的文件操作（mkdir、copy、cd）→ <code>\\</code> 或 <code>/</code> 都认，但建多级目录<b>必须加 <code>-p</code></b>　·　winget 的 <code>--manifest</code> 参数 → 两种都收。
+
+</div>

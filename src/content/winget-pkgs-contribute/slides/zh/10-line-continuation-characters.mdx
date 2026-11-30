@@ -1,0 +1,81 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Line Continuation',
+  title: '命令行续行符',
+};
+
+<div className="hl" style={{ marginBottom: "12px" }}>
+
+      <b>先分清两件事：</b><code>/</code> 和 <code>\\</code> 是<b>路径分隔符</b>（写在路径里面）；行尾那个符号是<b>续行符</b>（表示「这条命令还没完，下一行接着」）。<b>它俩完全无关</b>，续行符用哪个只取决于你用的 shell。
+
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> PowerShell → 反引号 <code>\`</code>
+</h3>
+
+        <pre data-lang="bash" className="code">{"git sparse-checkout set `\n  manifests/l/Lertaro Tools"}</pre>
+
+<p style={{ marginTop: '8px' }}>
+  就是键盘左上角、和 <code>\~</code> 同一个键的那个。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>
+  Bash / Git Bash → <code>\\</code>
+</h3>
+
+        <pre data-lang="bash" className="code">{"git sparse-checkout set \\\n  manifests/l/Lertaro Tools"}</pre>
+
+<p style={{ marginTop: '8px' }}>Linux / macOS / WSL 用这个。</p>
+
+</div>
+
+<div className="card">
+
+<h3>
+  CMD → <code>^</code>
+</h3>
+
+        <pre data-lang="bash" className="code">{"git sparse-checkout set ^\n  manifests/l/Lertaro Tools"}</pre>
+
+<p style={{ marginTop: '8px' }}>老式命令提示符用脱字符。</p>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px", marginTop: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> 反引号后不可有多余字符
+</h3>
+
+<p>
+  <code>\`</code> 必须是<b>这一行的最后一个字符</b>
+  ，后面连空格都不能有，否则它就变成了普通字符，命令会被拆成两条导致报错。这也是很多人宁愿写成一行或用变量的原因。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> 推荐写法：不换行
+</h3>
+
+        <pre data-lang="bash" className="code">{"# 短命令直接一行\ngit sparse-checkout set manifests/l/Lertaro Tools\n\n# 长 URL 用变量（PowerShell）\n$fork = \"https://github.com/<用户名>...\"\ngit clone --filter=blob:none --no-checkout $fork"}</pre>
+
+</div>
+
+</div>

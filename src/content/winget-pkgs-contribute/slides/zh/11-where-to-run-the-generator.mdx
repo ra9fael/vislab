@@ -1,0 +1,96 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Where to Run',
+  title: '生成命令的执行位置',
+};
+
+<div className="hl" style={{ borderLeftColor: "#22c55e", marginBottom: "12px" }}>
+
+      <b>推荐：直接在 clone 的仓库根目录执行。</b>wingetcreate 会按 <code>manifests/&lt;字母&gt;/&lt;Publisher&gt;/&lt;App&gt;/&lt;版本&gt;/</code> 规范自动生成目录树 —— 这个路径<b>恰好就是仓库要求的提交位置</b>，生成即可直接 <code>git add</code>，<b>无需再建临时目录、也无需复制</b>（已实测通过）。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+
+        <pre data-lang="bash" className="code">{"# 装工具（只需一次）\nwinget install Microsoft.WingetCreate\n\n# 进入 clone 好的仓库根目录\ncd D:/dev/github/winget-pkgs\n\n# 直接执行，产物落在规范位置\nwingetcreate new <URL-x64> <URL-arm64>"}</pre>
+
+</div>
+
+<div className="grid g2" style={{ gap: "12px" }}>
+
+<div className="card">
+
+<h3>💻 终端</h3>
+
+<p>PowerShell / CMD / Windows Terminal 均可。</p>
+
+</div>
+
+<div className="card">
+
+<h3>🪟 系统</h3>
+
+<p>
+  须 Windows 10/11，<span className="no">WSL / Linux / macOS 不可</span>。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🔑 管理员</h3>
+
+<p>
+  本命令不需要；需提权的是 <code>winget settings</code>。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>📂 产物位置</h3>
+
+<p>
+  落在<b>当前目录</b>，也可用 <code>-o</code> 指定。
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "12px", marginTop: "10px" }}>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> 前提：cone 须已含该路径
+</h3>
+
+<p>
+  未 set <code>manifests/l/Lertaro</code> 则 <code>git add</code> 被拒。须<b>先 set 再生成</b>。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🅱️ 备选：独立工作目录</h3>
+
+<p>
+  需反复试错、或<b>更新已存在的包</b>时，可在独立目录生成后复制进仓库。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px" }}>
+
+      <b>多架构 URL 空格分隔</b>，生成同一 installer.yaml 的多条 <code>Installers</code>；<b>交互手填时用逗号</b>。最后 <b>Submit? 选 No</b>（尚未测试）。
+
+</div>

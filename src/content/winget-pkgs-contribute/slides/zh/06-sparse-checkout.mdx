@@ -1,0 +1,90 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Sparse Checkout',
+  title: '稀疏检出 sparse-checkout',
+};
+
+<div className="hl" style={{ marginBottom: "12px" }}>
+
+      <b>作用说明：</b>属于本地过滤器，用于指定需要在工作区中检出的目录，<b>既不创建目录，也不影响远端仓库</b>。仓库中的清单仍然完整存在，仅不下载至本地。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> Publisher 目录尚未存在属正常
+</h3>
+
+<p>
+  <code>manifests/l/Lertaro</code> 还没创建 —— <b>这正是首次提交的常态</b>：
+</p>
+
+<ul style={{ marginTop: "8px" }}>
+
+<li>
+  set 不存在的路径<b>不会报错</b>（已实测）
+</li>
+
+<li>
+  checkout 后它<b>不会凭空出现</b>，要自己 mkdir
+</li>
+
+<li>
+  <b>push 之后</b>远端才真正有这个目录
+</li>
+
+</ul>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> 但必须写进 cone
+</h3>
+
+<p>
+  cone 里<b>没有</b>目标路径时，<code>git add</code> 被直接拒绝：
+</p>
+
+<pre style={{ fontSize: '12.6px', marginTop: '8px' }}>
+  paths ... exist outside of your sparse-checkout definition ... hint: \* Use the --sparse option.
+</pre>
+
+<p style={{ marginTop: '8px' }}>
+  先 set 再 add；忘了就用 <code>git add --sparse</code>。
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px", marginTop: "12px" }}>
+
+<div>
+
+        <pre data-lang="bash" className="code">{"git sparse-checkout init --cone\ngit sparse-checkout set manifests/l/Lertaro Tools\ngit checkout\n\n# 实测结果：只有 Tools/ 被检出\n# manifests/l/Lertaro 要自己建\nmkdir -p manifests/l/Lertaro"}</pre>
+
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+
+<div className="hl">
+
+          <b>为什么连 Tools 一起拉：</b>后面测清单要跑 <code>Tools/SandboxTest.ps1</code>，不拉就没脚本。
+
+</div>
+
+<div className="hl" style={{ borderLeftColor: "#6366f1" }}>
+
+          <b>后续要加目录：</b>用 <code>git sparse-checkout add</code>（<span className="no">注意 set 会覆盖</span>原有列表）。
+
+</div>
+
+</div>
+
+</div>

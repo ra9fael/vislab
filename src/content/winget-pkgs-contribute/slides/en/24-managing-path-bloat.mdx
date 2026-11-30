@@ -1,0 +1,80 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · PATH Management',
+  title: 'Managing PATH Bloat',
+};
+
+<div className="hl" style={{ marginBottom: '10px' }}>
+  <b>Cannot be disabled at install time.</b> The field lives in the <b>upstream manifest</b> and the
+  client has no override; removing it in a PR would break the package. Mitigate on the user side
+  instead.
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>① Cleanest: do not install</h3>
+
+<p>
+  For GUI tools with sibling resources that you never launch from a terminal, just unzip to a fixed
+  folder and make a shortcut. An upstream MSI/EXE build is even better: ARP entry + Start Menu,{' '}
+  <b>no PATH change at all</b>.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>② Shorten the entry</h3>
+
+<p>
+  <code>--location "D:/Tools/Ventoy"</code> bypasses the default path; or set{' '}
+  <code>portablePackageUserRoot</code> globally. Shortens only, and applies only to new installs.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>③ Remove the entry</h3>
+
+<p>
+  Delete the <code>Packages</code> entry from PATH (<b>keep Links</b>), then launch via a{' '}
+  <code>$PROFILE</code> function with{' '}
+  <b>
+    <code>-WorkingDirectory</code>
+  </b>{' '}
+  pointing at the real folder.
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px", marginTop: "10px" }}>
+
+<div>
+  <pre data-lang="powershell" className="code">
+    {
+      "# ③ Back up, then remove (never use setx)\n$p = [Environment]::GetEnvironmentVariable('Path','User')\n$p | Out-File \"$env:USERPROFILE\\path-backup.txt\"\n$k = $p -split ';' | Where-Object {\n    $_ -and $_ -notmatch '\\\\WinGet\\\\Packages\\\\' }\n[Environment]::SetEnvironmentVariable('Path',($k -join ';'),'User')"
+    }
+  </pre>
+</div>
+
+<div>
+<pre data-lang="powershell" className="code">{"# Wrapper in $PROFILE — zero PATH entries\nfunction ventoy {\n  $d = 'D:/Tools/Ventoy'\n  Start-Process \"$d/Ventoy2Disk.exe\" -WorkingDirectory $d -Verb RunAs\n}"}</pre>
+<p style={{ marginTop: "6px", fontSize: "13.2px" }}>
+Use a <b>function, not a symlink</b>: a symlink makes Links the working directory — the exact failure described on the previous page.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#fbbf24' }}>
+  <b>Cost:</b> ARP / PortableIndex are unaffected — <code>winget upgrade</code>{' '}
+  <b>re-adds the entry</b> (repeat ③ each time). <b>Long term:</b> upstream MSI, or winget-cli #2711
+  / #5105 / #6450; nesting <code>%WINGETP%</code> only works around the 2047-char limit.
+</div>

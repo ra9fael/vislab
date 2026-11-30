@@ -1,0 +1,187 @@
+/* slides-101 的主题：深蓝径向渐变 + 大字号排版。
+   只覆盖变量和内容类，机制样式全在 shared/deck/deck.css 里。 */
+
+.deck[data-deck='slides-101'] {
+  --deck-bg: radial-gradient(1200px 700px at 80% -10%, #1d2c47 0%, #0e1420 65%);
+  --deck-fg: #eaf0fa;
+  --deck-accent: #5fa8f5;
+  --deck-accent-2: #2f7de1;
+  --deck-accent-grad: linear-gradient(90deg, #5fa8f5, #2f7de1);
+  --deck-accent-soft: rgba(95, 168, 245, 0.16);
+  --deck-accent-border: rgba(95, 168, 245, 0.4);
+  --deck-border: rgba(255, 255, 255, 0.1);
+  --deck-surface: rgba(255, 255, 255, 0.045);
+  --deck-surface-border: rgba(255, 255, 255, 0.1);
+  --deck-panel: linear-gradient(160deg, #16233a, #0e1420);
+  --deck-muted: #9fb0c8;
+  --deck-dim: #6f819c;
+  --deck-bar-bg: rgba(14, 20, 32, 0.9);
+  --deck-title-size: clamp(26px, 3.6vw, 46px);
+  --deck-cover-title-size: clamp(34px, 5.6vw, 72px);
+}
+
+/* 满版皮肤下正文区不留额外上边距（标题与正文的间距由标题自己的 margin 控制） */
+.deck[data-deck='slides-101'] .deck-body {
+  margin-top: 0;
+}
+
+/* 这份 deck 不要浮起来的那颗药丸：控制条退化成右下角的极简计数 */
+.deck[data-deck='slides-101'] .deck-bar {
+  left: auto;
+  right: 9vw;
+  bottom: 16px;
+  transform: none;
+  padding: 0;
+  border: none;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  gap: 2px;
+}
+
+.deck[data-deck='slides-101'] .deck-bar .deck-sep,
+.deck[data-deck='slides-101'] .deck-bar .deck-lang {
+  display: none;
+}
+
+.deck[data-deck='slides-101'] .deck-bar button {
+  color: var(--deck-dim);
+}
+
+.deck[data-deck='slides-101'] .deck-bar button:hover:not(:disabled) {
+  background: rgba(95, 168, 245, 0.16);
+  color: #fff;
+}
+
+.deck[data-deck='slides-101'] .deck-pg {
+  font-size: 12px !important;
+  color: var(--deck-dim) !important;
+}
+
+/* 这份 deck 的小标题不要前面那道短横线 */
+.deck[data-deck='slides-101'] .deck-eyebrow::before {
+  display: none;
+}
+
+/* 左下角的「返回首页」 */
+.deck[data-deck='slides-101'] .deck-corner {
+  top: auto;
+  right: auto;
+  left: 9vw;
+  bottom: 16px;
+  font-size: 12px;
+}
+
+.deck[data-deck='slides-101'] .deck-title {
+  max-width: 16ch;
+  margin-bottom: 22px;
+  letter-spacing: -1px;
+}
+
+.deck[data-deck='slides-101'] .deck-slide.is-cover .deck-title {
+  margin-bottom: 22px;
+  letter-spacing: -2px;
+  max-width: 16ch;
+}
+
+.deck-title-accent {
+  color: var(--deck-accent);
+  font-style: normal;
+}
+
+/* ---------- 正文元素 ---------- */
+.deck[data-deck='slides-101'] .deck-body ul {
+  margin: 0;
+  padding-left: 1.2em;
+  max-width: 46ch;
+  color: #c6d3e6;
+  font-size: clamp(16px, 1.8vw, 23px);
+  line-height: 2;
+}
+
+.deck[data-deck='slides-101'] .deck-body li {
+  margin: 4px 0;
+}
+
+.deck[data-deck='slides-101'] .deck-body li::marker {
+  color: var(--deck-accent);
+}
+
+.deck[data-deck='slides-101'] .deck-body b {
+  color: #fff;
+}
+
+.s-sub {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--deck-muted);
+  font-size: clamp(15px, 1.6vw, 21px);
+  line-height: 1.7;
+}
+
+.s-sub-tight {
+  margin-top: 22px;
+}
+
+.s-lead {
+  max-width: 30ch;
+  color: var(--deck-fg);
+  font-size: clamp(20px, 2.4vw, 32px);
+  line-height: 1.5;
+}
+
+.s-accent {
+  color: var(--deck-accent);
+}
+
+.s-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  max-width: 1000px;
+}
+
+.s-col {
+  padding: 22px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.s-col b {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--deck-fg);
+  font-size: 17px;
+}
+
+.s-col span {
+  color: #93a4bd;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.deck[data-deck='slides-101'] .deck-body pre {
+  max-width: 900px;
+  margin: 0;
+  padding: 18px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: #080d16;
+  color: #b8d4ff;
+  font-size: clamp(12px, 1.3vw, 16px);
+  overflow: auto;
+}
+
+.deck[data-deck='slides-101'] .deck-body code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+}
+
+.deck[data-deck='slides-101'] kbd {
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: inherit;
+  font-size: 0.82em;
+}

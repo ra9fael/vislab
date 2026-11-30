@@ -1,0 +1,110 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Structure',
+  title: '多文件 manifest：最少三个 YAML',
+};
+
+<div className="grid g3">
+
+<div className="card">
+
+<h3>📄 version.yaml</h3>
+
+<ul>
+
+<li>PackageIdentifier</li>
+
+<li>PackageVersion</li>
+
+<li>DefaultLocale</li>
+
+</ul>
+
+</div>
+
+<div className="card">
+
+<h3>🌐 defaultLocale.yaml</h3>
+
+<ul>
+
+<li>Publisher / PackageName</li>
+
+<li>License / PackageUrl</li>
+
+<li>Description / Tags / Moniker</li>
+
+</ul>
+
+</div>
+
+<div className="card">
+
+<h3>⚙️ installer.yaml</h3>
+
+<ul>
+
+<li>Architecture / InstallerType</li>
+
+<li>InstallerUrl + Sha256</li>
+
+<li>InstallerSwitches（静默参数）</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div style={{ marginTop: "20px", display: "flex", gap: "16px", flex: "1", minHeight: "0" }}>
+
+<div style={{ flex: "1.15" }}>
+
+<pre style={{ height: '100%' }}>
+  <span className="c">\# yaml-language-server: $schema=</span>
+  <span className="c">\# https://aka.ms/winget-manifest.installer...</span>
+  <span className="y">PackageIdentifier</span>: VideoLAN.VLC
+  <span className="y">PackageVersion</span>: 3.0.20
+  <span className="y">Installers</span>: \- <span className="y">Architecture</span>: x64
+  <span className="y">InstallerType</span>: exe
+  <span className="y">InstallerUrl</span>: https://.../vlc-3.0.20-win64.exe
+  <span className="y">InstallerSha256</span>: 8F4C...A1B2
+  <span className="y">InstallerSwitches</span>:<span className="y">Silent</span>: /S
+  <span className="y">SilentWithProgress</span>: /S
+  <span className="y">ManifestType</span>: installer
+  <span className="y">ManifestVersion</span>: 1.10.0
+</pre>
+
+</div>
+
+<div style={{ flex: ".85", display: "flex", flexDirection: "column", gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.32)" }}>
+
+<h3>
+  <span className="no">✘</span> 单文件已不被接受
+</h3>
+
+<p>
+  社区仓库要求提交<b>多文件</b>清单，singleton manifest 会被打回。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,191,36,.32)" }}>
+
+<h3>
+  <span className="warn">!</span> 每个文件都要带 schema 头
+</h3>
+
+<p>
+  文件首行必须有 <code>\# yaml-language-server: $schema=...</code> 注释，并使用仓库当前支持的
+  <b>最新 manifest 版本</b>。
+</p>
+
+</div>
+
+</div>
+
+</div>

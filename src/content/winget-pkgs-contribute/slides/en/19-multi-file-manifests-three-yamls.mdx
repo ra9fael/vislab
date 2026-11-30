@@ -1,0 +1,46 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Structure',
+  title: 'Multi-File Manifests: Three YAMLs',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>The community repository does not accept the singleton format.</b> Every version needs three
+  files, each with a <code>\# yaml-language-server: $schema=…</code> header pointing at the current
+  schema version.
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card">
+
+<h3>
+① version
+</h3>
+<pre data-lang="yaml" className="code">{"PackageIdentifier: Lertaro.Lertaro\nPackageVersion: 5.9.7\nDefaultLocale: en-US\nManifestType: version\nManifestVersion: 1.12.0"}</pre>
+</div>
+
+<div className="card">
+
+<h3>
+② installer
+</h3>
+<pre data-lang="text" className="code">{"InstallerType: inno\nInstallers:\n- Architecture: x64\n  InstallerUrl: https://…\n  InstallerSha256: 97E3…"}</pre>
+</div>
+
+<div className="card">
+
+<h3>
+③ defaultLocale
+</h3>
+<pre data-lang="text" className="code">{"Publisher: Lertaro\nPackageName: Lertaro\nLicense: MIT License\nShortDescription: …\nMoniker: lertaro"}</pre>
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '12px', borderLeftColor: '#fbbf24' }}>
+  <b>Identifier, version, directory and file names must agree exactly</b> — including case.{' '}
+  <code>PackageIdentifier</code> with a dot creates an extra directory level, so avoid dots inside
+  the app name.
+</div>

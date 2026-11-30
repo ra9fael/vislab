@@ -1,0 +1,76 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Interactive Wizard',
+  title: 'Interactive Wizard Fields',
+};
+
+<div className="hl" style={{ marginBottom: '10px' }}>
+  Required fields come first: <code>PackageIdentifier</code>, <code>PackageVersion</code>,{' '}
+  <code>DefaultLocale</code>, <code>Architecture</code>, <code>Publisher</code>,{' '}
+  <code>PackageName</code>, <code>License</code>, <code>ShortDescription</code>. Press ENTER to
+  accept each default.
+</div>
+
+<table className="tight">
+
+<tr>
+
+<th>Prompt</th>
+
+<th>Answer</th>
+
+</tr>
+
+<tr>
+
+<td>Moniker</td>
+
+<td>
+  Short lowercase command alias, e.g. <code>lertaro</code>. Optional, but improves{' '}
+  <code>winget install lertaro</code>.
+</td>
+
+</tr>
+
+<tr>
+
+<td>Tags</td>
+
+<td>
+  <b>Enter one at a time.</b> Type a tag → ENTER → the prompt repeats → next tag.{' '}
+  <b>Empty ENTER ends the list.</b> Commas are <span className="no">not</span> separators here.
+</td>
+
+</tr>
+
+<tr>
+
+<td>Optional locale fields?</td>
+
+<td>
+  Answer <b>y</b> and add PackageUrl / LicenseUrl / Description / Tags. Blank ENTER skips a field.
+</td>
+
+</tr>
+
+<tr>
+
+<td>Later prompts</td>
+
+<td>
+  Installer switches, Scope, UpgradeBehavior, Agreements, Documentations, Icons, then Review →
+  Submit.
+</td>
+
+</tr>
+
+</table>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#6366f1' }}>
+  <b>
+    Use <code>--token &lt;PAT&gt;</code>
+  </b>{' '}
+  with a GitHub Release URL: licence, description, release date, URLs and tags are filled in
+  automatically, halving the prompts. Store it once with <code>wingetcreate token</code>.
+</div>

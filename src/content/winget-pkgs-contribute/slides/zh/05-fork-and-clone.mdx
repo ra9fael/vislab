@@ -1,0 +1,83 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Fork & Clone',
+  title: 'Fork 与 Clone',
+};
+
+<div className="hl" style={{ marginBottom: "12px" }}>
+
+      <b>前置于此步骤的原因：</b>你没 <code>microsoft/winget-pkgs</code> 写权限（<span className="no">直接 clone 上游则 push 被拒</span>）；且测清单要用的 <code>Tools/SandboxTest.ps1</code> 就在这个仓库里，<b>不 clone 没法测</b>。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card">
+
+<h3>
+  <span className="num">1</span>网页上点 Fork
+</h3>
+
+<p>
+  打开 <code>github.com/microsoft/winget-pkgs</code> → 右上角 <b>Fork</b>，得到{' '}
+  <code>github.com/&lt;用户名&gt;/winget-pkgs</code>。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>
+  <span className="num">2</span>克隆自己的 fork
+</h3>
+
+        <pre data-lang="bash" className="code">{"$fork = \"https://github.com/<用户名>/winget-pkgs.git\"\ngit clone --filter=blob:none --no-checkout $fork"}</pre>
+
+</div>
+
+</div>
+
+<div className="grid g3" style={{ marginTop: "12px" }}>
+
+<div className="card">
+
+<h3>⚡ 别全量拉</h3>
+
+<p>
+  清单数十万级，<b>必须稀疏检出</b> —— 下一页细说。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🎯 只拉要用的两个目录</h3>
+<pre data-lang="bash" className="code">
+  {'git sparse-checkout set manifests/l/Lertaro Tools'}
+</pre>
+<p style={{ marginTop: '6px' }}>
+  <b>目标目录 + Tools</b>（Tools 里有测试脚本）。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🌿 建专属分支</h3>
+<pre data-lang="bash" className="code">
+  {'git switch -c Lertaro.Lertaro-5.9.7'}
+</pre>
+<p style={{ marginTop: '6px' }}>
+  格式 <code>&lt;Id&gt;-&lt;版本&gt;</code>，<b>用连字符</b>（与 wingetcreate 自动生成的格式一致）。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "12px", borderLeftColor: "#6366f1" }}>
+
+      <b>配置上游仓库（推荐）：</b><code>git remote add upstream https://github.com/microsoft/winget-pkgs.git</code>，开工前 <code>git fetch upstream master</code> \+ <code>git rebase upstream/master</code>，避免冲突。
+
+</div>

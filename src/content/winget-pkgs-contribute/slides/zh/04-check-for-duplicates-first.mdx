@@ -1,0 +1,90 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 1 · Avoid Duplicates',
+  title: '查重：确认未被收录',
+};
+
+<div className="grid g3">
+
+<div className="card">
+
+<h3>
+  <span className="num">1</span>本地搜索
+</h3>
+
+<pre style={{ fontSize: '14px' }}>winget search &lt;软件名&gt;</pre>
+
+</div>
+
+<div className="card">
+
+<h3>
+  <span className="num">2</span>仓库搜索
+</h3>
+
+<p>
+  在 winget-pkgs 中按 <b>PackageIdentifier</b>（如 <code>VideoLAN.VLC</code>）检索 manifests 目录。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>
+  <span className="num">3</span>开放 PR
+</h3>
+
+<p>
+  检查是否已有<b>同一版本</b>的在途 PR —— 有就别再提，避免重复。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "22px" }}>
+
+      <b>判定规则：</b>「包已存在」≠ 不能提交 —— 已存在的话，你要做的是<b>提交新版本更新</b>；而「同一版本的 PR 已在途」才是真正要停手的信号。
+
+</div>
+
+<div style={{ marginTop: "20px" }}>
+
+<table>
+
+<tr>
+
+<th>场景</th>
+
+<th>该怎么做</th>
+
+</tr>
+
+<tr>
+
+<td>包完全不存在</td>
+
+<td>新建 manifest，走完整流程</td>
+
+</tr>
+
+<tr>
+
+<td>包存在，版本更旧</td>
+
+<td>提交新版本 manifest（一个 PR 一个版本）</td>
+
+</tr>
+
+<tr>
+
+<td>同版本 PR 已在途</td>
+
+<td>放弃提交，或去该 PR 下协助验证</td>
+
+</tr>
+
+</table>
+
+</div>

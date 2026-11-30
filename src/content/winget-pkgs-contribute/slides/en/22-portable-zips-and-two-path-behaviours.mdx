@@ -1,0 +1,59 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Portable / ZIP',
+  title: 'Portable ZIPs and Two PATH Behaviours',
+};
+
+<div className="hl" style={{ marginBottom: '10px' }}>
+  <b>Shape:</b> <code>InstallerType: zip</code> \+ <code>NestedInstallerType: portable</code>, with
+  one <code>NestedInstallerFiles</code> entry per exe. ZIP only — 7z / tar.gz are rejected.{' '}
+  <b>Choose:</b> a single file, or several exes that do not depend on sibling files → default; an
+  exe that loads sibling DLLs / resources → set <code>true</code>.
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> Default: shim in Links
+</h3>
+<pre data-lang="text" className="code">
+  {
+    '# fzf: single CLI, field unset\nNestedInstallerFiles:\n- RelativeFilePath: fzf.exe\n  PortableCommandAlias: fzf'
+  }
+</pre>
+<p style={{ marginTop: '8px' }}>
+  A short link in <code>WinGet\\Links\\</code>; that directory is already on PATH, so{' '}
+  <b>no PATH entry is added</b>.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> true: whole dir on PATH
+</h3>
+<pre data-lang="text" className="code">
+  {
+    '# Ventoy: many files + resources\nArchiveBinariesDependOnPath: true\nNestedInstallerFiles:\n- RelativeFilePath: ventoy-1.1.17/Ventoy2Disk.exe\n  PortableCommandAlias: Ventoy2Disk'
+  }
+</pre>
+<p style={{ marginTop: '8px' }}>
+  The install directory is <b>appended to PATH</b> and every exe inside becomes callable.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#6366f1' }}>
+  <b>Why true is necessary:</b> an exe started via a symlink sees the Links directory as{' '}
+  <code>current\_exe()</code>, so sibling DLLs / resources are not found (winget-cli#2711) —
+  typically a missing DLL or <code>0xC000027B</code>.<br />
+  <b>The long path:</b> <code>PortableFlow.cpp</code> builds the directory as{' '}
+  <code>packageId + "\_" + source</code>; the hash-looking suffix is a <b>source identifier</b>. The
+  two behaviours are <b>mutually exclusive</b> — a portable install always touches PATH.
+</div>

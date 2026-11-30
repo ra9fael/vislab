@@ -1,0 +1,52 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Line Continuation',
+  title: 'Line Continuation Characters',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>A trailing symbol is a continuation marker, not part of the path.</b> It means "the command
+  continues on the next line" and depends only on the shell.
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>PowerShell</h3>
+<pre data-lang="bash" className="code">
+  {'git sparse-checkout set `\n  manifests/l/Lertaro Tools'}
+</pre>
+<p style={{ marginTop: '6px' }}>
+  Backtick. Must be the very last character — not even a trailing space.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>Bash / WSL / macOS</h3>
+<pre data-lang="bash" className="code">
+  {'git sparse-checkout set \\\n  manifests/l/Lertaro Tools'}
+</pre>
+<p style={{ marginTop: '6px' }}>Backslash.</p>
+
+</div>
+
+<div className="card">
+
+<h3>CMD</h3>
+<pre data-lang="bash" className="code">
+  {'git sparse-checkout set ^\n  manifests/l/Lertaro Tools'}
+</pre>
+<p style={{ marginTop: '6px' }}>Caret.</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '12px' }}>
+  <b>Practical advice:</b> keep commands on one line, or store long values in a variable. Most
+  commands in this deck are single-line and can be copied directly.
+</div>

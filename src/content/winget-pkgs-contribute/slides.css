@@ -1,0 +1,358 @@
+/* winget 教程的主题：定尺 1280×720 卡片式深色幻灯片。
+   内容里的语义类（.card / .grid / .hl / .pill / .step…）都是这套皮肤的一部分。 */
+
+.deck[data-deck='winget'] {
+  --deck-bg:
+    radial-gradient(1200px 700px at 12% 8%, rgba(0, 180, 255, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 88% 92%, rgba(140, 90, 255, 0.16), transparent 60%), #0b0f1a;
+  --deck-fg: #e8ecf5;
+  --deck-title-size: 36px;
+  --deck-cover-title-size: 60px;
+  --deck-muted: #9aa7c2;
+}
+
+/* ---------- 通用排版 ---------- */
+.deck[data-deck='winget'] .deck-title {
+  white-space: normal;
+}
+
+.deck[data-deck='winget'] .deck-body {
+  color: #c6d2e8;
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+
+.deck[data-deck='winget'] .deck-body > * + * {
+  margin-top: 14px;
+}
+
+.sub {
+  margin-top: 14px;
+  color: var(--deck-muted);
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.deck[data-deck='winget'] .deck-slide.is-cover .sub {
+  max-width: 62ch;
+}
+
+.meta {
+  display: flex;
+  gap: 34px;
+  margin-top: 38px;
+  color: #7c8aa8;
+  font-size: 14px;
+}
+
+.meta b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--deck-fg);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ---------- 封面徽章 ---------- */
+.cover-badge {
+  position: absolute;
+  right: 56px;
+  top: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 150px;
+  height: 150px;
+  border: 1px solid rgba(120, 160, 255, 0.25);
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(99, 102, 241, 0.18));
+}
+
+.cover-badge .big {
+  font-size: 40px;
+}
+
+.cover-badge .small {
+  color: var(--deck-muted);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+/* ---------- 网格与卡片 ---------- */
+.deck[data-deck='winget'] .grid {
+  display: grid;
+  gap: 16px;
+}
+
+.deck[data-deck='winget'] .g2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.deck[data-deck='winget'] .g3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.deck[data-deck='winget'] .g4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.card {
+  padding: 16px 18px;
+  border: 1px solid var(--deck-surface-border);
+  border-radius: 14px;
+  background: var(--deck-surface);
+}
+
+.card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 7px;
+  font-size: 17.5px;
+  font-weight: 700;
+}
+
+.card p,
+.card li {
+  color: #aab6d0;
+  font-size: 14.2px;
+  line-height: 1.58;
+}
+
+.card p {
+  margin: 0;
+}
+
+.card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card li {
+  position: relative;
+  margin-bottom: 5px;
+  padding-left: 16px;
+}
+
+.card li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--deck-accent-2);
+}
+
+/* ---------- 序号徽章 ---------- */
+.num {
+  flex: 0 0 auto;
+  /* inline-flex：h3 里的文本会被 MDX 包成 <p>，用 flex 会掉到下一行 */
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--deck-accent), var(--deck-accent-2));
+  color: #06121f;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* ---------- 流程条 ---------- */
+.flow {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 14px;
+  border: 1px solid var(--deck-surface-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+
+.step .ic {
+  font-size: 22px;
+}
+
+.step .t {
+  color: var(--deck-fg);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.step .d {
+  color: #8d9ab6;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.arrow {
+  align-self: center;
+  flex: 0 0 auto;
+  color: #4a5a7a;
+  font-size: 18px;
+}
+
+/* ---------- 语义色 ---------- */
+.deck[data-deck='winget'] .ok {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.deck[data-deck='winget'] .no {
+  color: #fb7185;
+  font-weight: 700;
+}
+
+.deck[data-deck='winget'] .warn {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+/* ---------- 表格 ---------- */
+.deck[data-deck='winget'] .deck-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.deck[data-deck='winget'] .deck-body th,
+.deck[data-deck='winget'] .deck-body td {
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(140, 170, 255, 0.13);
+  text-align: left;
+}
+
+.deck[data-deck='winget'] .deck-body table.tight {
+  font-size: 12.4px;
+}
+
+.deck[data-deck='winget'] .deck-body table.tight th,
+.deck[data-deck='winget'] .deck-body table.tight td {
+  padding: 5px 9px;
+}
+
+.deck[data-deck='winget'] .deck-body th {
+  color: var(--deck-accent);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.deck[data-deck='winget'] .deck-body td {
+  color: #aab6d0;
+}
+
+/* 首列是「名称」，需要更醒目 —— 但用了表头行的表格不该受影响，所以只针对无 th 的表 */
+.deck[data-deck='winget'] .deck-body table:not(:has(th)) td:first-child {
+  width: 30%;
+  color: var(--deck-fg);
+  font-weight: 600;
+}
+
+/* ---------- 药丸标签 ---------- */
+.pill {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 4px 12px;
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.16);
+  color: #b4bcfb;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pill.cy {
+  border-color: rgba(34, 211, 238, 0.4);
+  background: rgba(34, 211, 238, 0.14);
+  color: #7ee7f5;
+}
+
+.pill.rd {
+  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(251, 113, 133, 0.14);
+  color: #fda4af;
+}
+
+/* ---------- 提示条 ---------- */
+.hl {
+  padding: 14px 18px;
+  border-left: 3px solid var(--deck-accent);
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.14), rgba(99, 102, 241, 0.1));
+  color: #c6d2e8;
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+
+.hl b {
+  color: #fff;
+}
+
+/* ---------- 行内代码 ---------- */
+.deck[data-deck='winget'] .deck-body code {
+  padding: 1px 7px;
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 6px;
+  background: rgba(34, 211, 238, 0.12);
+  color: #7ee7f5;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* 卡片里的行内代码要能换行，否则长路径会撑破卡片 */
+.card code {
+  white-space: normal;
+}
+
+/* ---------- 代码块 ---------- */
+.deck[data-deck='winget'] .deck-body pre,
+.deck[data-deck='winget'] .deck-body pre.code {
+  padding: 13px 15px;
+  border: 1px solid rgba(120, 160, 255, 0.18);
+  border-radius: 12px;
+  background: #070b14;
+  color: #cfe3ff;
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 13.2px;
+  line-height: 1.58;
+  overflow: auto;
+  white-space: pre;
+}
+
+.deck[data-deck='winget'] .deck-body pre code {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  white-space: pre;
+  display: block;
+}
+
+.deck[data-deck='winget'] .deck-body pre code [data-line] {
+  padding: 0 2px;
+}
+
+/* 卡片里的代码块不要再撑高 */
+.card pre {
+  margin: 0;
+  font-size: 12.4px;
+}

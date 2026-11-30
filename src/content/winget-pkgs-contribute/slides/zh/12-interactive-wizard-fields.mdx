@@ -1,0 +1,160 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Interactive Wizard',
+  title: '交互式向导字段说明',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card">
+
+<h3>⌨️ 必填字段</h3>
+
+<table className="tight">
+
+<tr>
+
+<th>提问</th>
+
+<th>怎么答</th>
+
+</tr>
+
+<tr>
+
+<td>PackageIdentifier</td>
+
+<td>
+  <code>Publisher.App</code>，已预填，回车接受
+</td>
+
+</tr>
+
+<tr>
+
+<td>PackageVersion</td>
+
+<td>
+  与安装包真实版本一致（默认语言填 <code>en-US</code>）
+</td>
+
+</tr>
+
+<tr>
+
+<td>Architecture</td>
+
+<td>
+  x64 / x86 / arm64，指<b>装出来的程序</b>架构
+</td>
+
+</tr>
+
+<tr>
+
+<td>Publisher / PackageName</td>
+
+<td>须与「添加删除程序」中的显示一致</td>
+
+</tr>
+
+<tr>
+
+<td>License</td>
+
+<td>
+  如 <code>MIT License</code>，须与仓库真实许可一致
+</td>
+
+</tr>
+
+<tr>
+
+<td>ShortDescription</td>
+
+<td>
+  一句话，<b>≤ 256 字符</b>
+</td>
+
+</tr>
+
+<tr>
+
+<td>Tags 等列表字段</td>
+
+<td>
+  逐个输入，回车确认，<b>空回车</b>结束
+</td>
+
+</tr>
+
+</table>
+
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+
+<div className="hl" style={{ borderLeftColor: "#fbbf24" }}>
+
+          <b>「optional default locale fields? (y/n)」</b>询问是否填写<b>可选</b>本地化字段。<span className="pill">选 n</span> 跳过；<span className="pill cy">选 y</span> 逐项询问，每项<b>留空即跳过</b>。
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.3)" }}>
+
+<h3>
+  <span className="ok">✔</span> 建议补充的字段
+</h3>
+
+<ul>
+
+<li>
+  <b>PackageUrl</b> · <b>LicenseUrl</b> · <b>Description</b>
+</li>
+
+<li>
+  <b>Tags</b> 影响 <code>winget search</code> 检索命中
+</li>
+
+</ul>
+
+</div>
+
+</div>
+
+</div>
+
+<div className="grid g3" style={{ marginTop: "12px" }}>
+
+<div className="card">
+
+<h3>➡️ 后续字段</h3>
+
+<p>installer 可选字段：静默开关、Scope、UpgradeBehavior、是否 portable…</p>
+
+</div>
+
+<div className="card">
+
+<h3>🔍 预览确认</h3>
+
+<p>Review 阶段输出结果，可再次修改。</p>
+
+</div>
+
+<div className="card">
+
+<h3>🚀 Submit 提问</h3>
+
+<p>选 y 自动发起 PR；选 n 仅保存本地。</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "12px", borderLeftColor: "#6366f1" }}>
+
+      <b>元数据自动补全：</b>URL 来自 GitHub Release 时加 <code>--token &lt;PAT&gt;</code> 重跑，License、ReleaseDate、ReleaseNotesUrl、PackageUrl、Tags 等会<b>自动补全</b>。
+
+</div>

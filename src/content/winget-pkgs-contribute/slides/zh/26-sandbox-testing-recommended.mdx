@@ -1,0 +1,79 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 5 · Sandbox First',
+  title: '沙盒测试（推荐方式）',
+};
+
+<div className="hl" style={{ borderLeftColor: "#fbbf24", marginBottom: "12px" }}>
+
+      <b>沙盒测试的必要性：</b>① 本机安装会残留文件与注册表；② 本机<b>已有运行库 / 依赖会掩盖问题</b>，本机成功不代表纯净系统可行；③ 复测需反复装卸。<b>Windows Sandbox 为一次性干净虚拟机</b>，关闭即销毁。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> 首选：SandboxTest.ps1
+</h3>
+
+        <pre data-lang="bash" className="code">{"# 在仓库根目录执行（绝对路径亦可）\ncd D:/dev/github/winget-pkgs\n./Tools/SandboxTest.ps1 manifests/l/Lertaro/Lertaro/5.9.7"}</pre>
+
+<ul style={{ marginTop: "8px" }}>
+
+<li>
+  已 validate 过加 <code>-SkipManifestValidation</code>
+</li>
+
+<li>
+  依赖缓存坏了加 <code>-Clean</code> 重下
+</li>
+
+<li>
+  日志在 <code>%TEMP%\\SandboxTest</code>
+</li>
+
+</ul>
+
+</div>
+
+<div className="card">
+
+<h3>⚙️ 前置条件</h3>
+
+<ul>
+
+<li>
+  Win10/11 <b>Pro / Enterprise / Education</b> —— <span className="no">家庭版不支持</span>
+</li>
+
+<li>AMD64、BIOS 开虚拟化、≥4GB 内存</li>
+
+<li>
+  管理员 PowerShell 启用一次（然后<b>重启</b>）：
+</li>
+
+</ul>
+
+<pre style={{ marginTop: '6px' }}>
+  <span className="c">\# PowerShell 续行符是反引号 \`（行尾）</span>
+  Enable-WindowsOptionalFeature \` -FeatureName{' '}
+  <span className="s">"Containers-DisposableClientVM"</span> \` -All -Online
+</pre>
+
+<p style={{ marginTop: '6px' }}>
+  脚本位于仓库 <code>Tools/</code>，上一步已 clone。
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "12px", borderLeftColor: "#6366f1" }}>
+
+      <b>参数指向哪一层：</b>指<b>包含三个 yaml 的「版本目录」</b>本身（<code>.../Lertaro/5.9.7</code>），<b>不是某个 .yaml 文件</b>，也不是 <code>Lertaro</code> / <code>l</code> 层。<code>winget validate</code>、<code>winget install --manifest</code> 同样指向此层。<br />
+      <b>判定标准：</b>沙盒输出 <code>Installation successful. Verifying package version...</code> 即通过，会校验<b>实际安装版本是否等于 PackageVersion</b>。
+
+</div>

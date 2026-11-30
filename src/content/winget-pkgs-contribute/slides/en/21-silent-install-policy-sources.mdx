@@ -1,0 +1,61 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Silent Install Policy',
+  title: 'Silent Install Policy & Sources',
+};
+
+<div className="hl" style={{ marginBottom: '10px' }}>
+  <b>Precise wording: non-interactive mode</b> — not "must accept a silent switch". A progress UI (
+  <code>silentWithProgress</code>) is allowed; requiring user input is not.
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>① Official expectations</h3>
+
+<p>
+  Microsoft Learn, <i>Submit your manifest to the repository</i> → Submission expectations:
+</p>
+
+<pre style={{ fontSize: '12.6px' }}>The installer supports non-interactive modes.</pre>
+
+</div>
+
+<div className="card">
+
+<h3>② Earlier wording</h3>
+
+<p>
+  Microsoft Learn, <i>Create your package manifest</i> → Tips and best practices (added 2020):
+</p>
+
+<pre style={{ fontSize: '12.6px' }}>
+  All tools must support a silent install. If you have an executable that does not support a silent
+  install, then we cannot provide that tool at this time.
+</pre>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>③ Enforcement</h3>
+
+<p>
+  <b>doc/Policies.md</b> requires unattended installs. The <code>Interactive-Only-Installer</code>{' '}
+  label is a <b>blocking issue</b>; <code>labelAdded.interactiveOnlyInstaller.yml</code> adds
+  Blocking-Issue / Needs-Author-Feedback / Validation-Guide and replies pointing to winget-cli#823.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#fbbf24' }}>
+  <b>Do not confuse:</b> <code>InstallModes: interactive</code> is a <b>valid schema value</b>{' '}
+  describing a supported mode — it does not mean the repo accepts an interactive-only package. With{' '}
+  <code>InstallerType: nullsoft</code> the client supplies <code>/S</code> automatically; check for{' '}
+  <code>InstallerSwitches.Silent</code>.
+</div>

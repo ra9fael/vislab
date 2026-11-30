@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
+import { mdxCodeBlockPlugin } from './build/mdx-code-blocks';
 import { mdxPlugin } from './build/mdx-plugin';
 import { validateContentPlugin } from './build/validate-content';
 import { readReactEntries, ROOT } from './scripts/lib/entries.mjs';
@@ -28,6 +29,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     validateContentPlugin(),
+    mdxCodeBlockPlugin(),
     mdxPlugin,
     react(),
     ...(mode === 'analyze'

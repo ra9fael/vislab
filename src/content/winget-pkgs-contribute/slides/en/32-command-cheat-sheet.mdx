@@ -1,0 +1,47 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Cheat Sheet',
+  title: 'Command Cheat Sheet',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+  <pre data-lang="bash" className="code">
+    {
+      '# ① Install tool + Fork on GitHub\nwinget install Microsoft.WingetCreate\n\n# ② Clone your fork (gets Tools/)\n$fork = "https://github.com/<user>/winget-pkgs.git"\ngit clone --filter=blob:none --no-checkout $fork\ngit sparse-checkout set manifests/l/Lertaro Tools\ngit checkout\ngit switch -c Lertaro.Lertaro-5.9.7\n\n# ③ Generate (from repo root)\nwingetcreate new <URL-x64> <URL-arm64>\n# Komac alternative: pass --output to write files'
+    }
+  </pre>
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+
+<div>
+  <pre data-lang="bash" className="code">
+    {
+      '# ④ Sandbox test (from Tools/)\n./SandboxTest.ps1 <version-dir>\n\n# ⑤ Local fallback (admin)\nwinget settings --enable LocalManifestFiles\nwinget install --manifest <dir>\n\n# ⑥ Add → commit → push → PR\ngit add manifests/<...>\ngit commit -m "New package: <Id> version <ver>"\ngit push -u origin <branch>'
+    }
+  </pre>
+</div>
+
+<div className="card">
+
+<h3>🔗 Key docs</h3>
+
+<p style={{ fontSize: '13.2px' }}>
+  README · CONTRIBUTING · Authoring.md · FirstContribution.md · ValidationFailureGuide.md ·
+  Policies.md
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '12px' }}>
+  <b>First-submission checklist:</b> no duplicate PR → fork + clone → one version only → no
+  non-manifest files → stable official URL → non-interactive install → sandbox test passed → correct
+  folder → watch labels. Fix any "no" before proceeding.
+</div>

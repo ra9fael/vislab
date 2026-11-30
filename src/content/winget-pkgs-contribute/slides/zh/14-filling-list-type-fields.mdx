@@ -1,0 +1,89 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · List Fields',
+  title: '列表型字段的填写方式',
+};
+
+<div className="grid g2" style={{ gap: "16px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> 正确操作：一个一个输
+</h3>
+
+<p>
+  提示 <code>\[Tags\] value is:</code> 时，<b>每次只输一个</b>：
+</p>
+
+<pre style={{ fontSize: '13.5px', marginTop: '10px' }}>
+  \[Tags\] value is: <span className="s">productivity</span> <span className="c">↵</span>
+  \[Tags\] value is: <span className="s">launcher</span>{' '}
+  <span className="c">↵ ← 再次提示，继续输</span>
+  \[Tags\] value is: <span className="s">search</span> <span className="c">↵</span>
+  \[Tags\] value is: <span className="c">↵ ← 空着回车 = 结束</span>
+</pre>
+
+<p style={{ marginTop: '10px' }}>
+  <b>关键：</b>每输一个回车，它会<b>回显已录入的列表</b>并再次提示；<b>什么都不输直接回车</b>
+  就结束录入，进入下一项。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> 别用逗号分隔
+</h3>
+
+<p>
+  一次敲一长串逗号分隔的词，会被当成<b>一个</b>标签：
+</p>
+
+<pre style={{ fontSize: '13.5px', marginTop: '10px' }}>
+  Tags: \- application-launcher,efficiency,launcher,...
+</pre>
+
+<p style={{ marginTop: '10px' }}>
+  校验立刻炸：<span className="no">String should be no more than 40 characters</span>。
+</p>
+
+<p style={{ marginTop: '8px' }}>
+  <b>约束：</b>每个 Tag ≤ <b>40 字符</b>，最多 <b>16 个</b>；<b>逗号不会被切开</b>。
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px", marginTop: "12px" }}>
+
+<div className="card">
+
+<h3>📄 生成出来的样子</h3>
+
+<pre style={{ fontSize: '13px' }}>
+  Tags: \- productivity \- launcher \- search \- everything \- spotlight
+</pre>
+
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+
+<div className="hl" style={{ borderLeftColor: "#6366f1" }}>
+
+          <b>同类字段通用：</b>Tags、Documentations、Agreements 的列表项，都是「输一个 → 回车 → 空回车结束」。
+
+</div>
+
+<div className="hl">
+
+          <b>生成完想改？</b>打开 locale yaml 改成一行一个，再 <code>winget validate</code> 复验；<code>-</code> 后有空格，缩进用纯空格。
+
+</div>
+
+</div>
+
+</div>

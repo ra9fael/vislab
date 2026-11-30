@@ -1,0 +1,83 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 5 · Behind a Proxy',
+  title: 'Sandbox Testing Behind a Proxy',
+};
+
+<div className="hl" style={{ borderLeftColor: '#fbbf24', marginBottom: '12px' }}>
+  <b>Root cause (issue #457887):</b> local management commands (<code>wsb list</code>,{' '}
+  <code>wsb stop</code>, <code>WindowsSandbox</code>) talk to a local service over <b>gRPC</b> but
+  inherit <code>HTTP\_PROXY</code> / <code>HTTPS\_PROXY</code> pointing at a loopback proxy → HTTP/2
+  fails → <span className="no">Windows Sandbox failed to initialize</span>. <b>Conflict:</b>{' '}
+  host-side GitHub downloads still need the proxy, so it cannot simply be disabled.
+</div>
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> ① Strip proxy locally
+</h3>
+
+<p>
+  Wrap the three commands in <code>Invoke-WithoutProxyEnvironment</code>: clear HTTP\_PROXY /
+  HTTPS\_PROXY / ALL\_PROXY, restore in <code>finally</code>.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> ② Use host IP in sandbox
+</h3>
+
+<p>
+  The sandbox has its own network stack, so <code>127.0.0.1:7897</code> is unreachable. Rewrite it
+  to the host IPv4 of <code>vEthernet (Default Switch)</code>.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> ③ Allow --proxy
+</h3>
+
+<p>
+  Run <code>winget settings --Enable ProxyCommandLineOptions</code> inside the sandbox, then pass{' '}
+  <code>--proxy</code> to <code>winget install</code>.
+</p>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px", marginTop: "12px" }}>
+
+<div>
+  <pre data-lang="bash" className="code">
+    {
+      '# Apply the patch from the repo root\ngit apply --3way SandboxTest-proxy.patch\n# or loosen context matching\ngit apply -C1 SandboxTest-proxy.patch'
+    }
+  </pre>
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> Never commit Tools/ changes
+</h3>
+
+<p>
+  Non-manifest files in the same PR are rejected. Restore after testing with{' '}
+  <code>git checkout -- Tools/SandboxTest.ps1</code> and confirm <code>git status</code> shows only
+  manifests.
+</p>
+
+</div>
+
+</div>

@@ -1,0 +1,47 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 5 · Fallback',
+  title: 'Fallback When Sandbox Is Unavailable',
+};
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card">
+
+<h3>① Throwaway VM</h3>
+
+<p>
+  Hyper-V / VirtualBox with a clean Windows 10/11, install winget, test the manifest, then roll back
+  the snapshot. Closest equivalent to the validation pipeline.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>② Local machine</h3>
+
+<p>Pollutes the host and may hide missing dependencies, so uninstall and verify afterwards.</p>
+
+</div>
+
+</div>
+
+<div style={{ marginTop: '12px' }}>
+  <pre data-lang="powershell" className="code">
+    {
+      '$m = "manifests/l/Lertaro/Lertaro/5.9.8"\n\nwinget settings --enable LocalManifestFiles   # admin\nwinget validate   --manifest $m\nwinget install    --manifest $m\nwinget list       Lertaro.Lertaro               # version match?\nwinget uninstall  Lertaro.Lertaro'
+    }
+  </pre>
+</div>
+
+<div className="hl" style={{ marginTop: '12px' }}>
+  <b>Four checks:</b> silent install succeeds · version matches · publisher matches · name matches.
+  Schema validation alone cannot cover any of these.
+</div>
+
+<div className="hl" style={{ marginTop: '12px', borderLeftColor: '#fbbf24' }}>
+  <b>Remember:</b> reviewers run the sandbox. A passing local test is not proof that a clean image
+  will pass.
+</div>

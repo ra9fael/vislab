@@ -98,10 +98,11 @@
   padding: 0;
   font-size: inherit;
   white-space: pre;
-  display: grid; /* shiki 的行是 span[data-line]，用 grid 避免行间空白 */
+  display: block;
 }
 
 .doc pre code [data-line] {
+  display: block;
   padding: 0 2px;
 }
 

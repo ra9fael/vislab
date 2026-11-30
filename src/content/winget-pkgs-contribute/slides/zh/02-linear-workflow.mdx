@@ -1,0 +1,113 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Overview',
+  title: '线性流程总览',
+};
+
+<div className="flow">
+
+<div className="step">
+  <span className="ic">1️⃣</span>
+  <span className="t">确认能做</span>
+  <span className="d">
+    Step 1<br />
+    P3–4
+  </span>
+</div>
+
+      <span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">2️⃣</span>
+  <span className="t">准备仓库</span>
+  <span className="d">
+    Step 2<br />
+    P5–10
+  </span>
+</div>
+
+      <span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">3️⃣</span>
+  <span className="t">生成清单</span>
+  <span className="d">
+    Step 3<br />
+    P11–18
+  </span>
+</div>
+
+      <span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">4️⃣</span>
+  <span className="t">核对产物</span>
+  <span className="d">
+    Step 4<br />
+    P19–24
+  </span>
+</div>
+
+      <span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">5️⃣</span>
+  <span className="t">沙盒测试</span>
+  <span className="d">
+    Step 5<br />
+    P25–28
+  </span>
+</div>
+
+      <span className="arrow">›</span>
+
+<div className="step">
+  <span className="ic">6️⃣</span>
+  <span className="t">提交 PR</span>
+  <span className="d">
+    Step 6<br />
+    P29–31
+  </span>
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "18px" }}>
+
+      <b>执行顺序：</b>Fork + clone + 稀疏检出 → <code>wingetcreate new &lt;URL&gt;</code> 生成清单 → 核对 yaml → 沙盒安装测试 → 放入 clone 目录 → push → 发起 PR → 跟进 label。<br />
+      <span className="no">顺序不可颠倒</span>：未完成 clone 则缺少 <code>Tools/SandboxTest.ps1</code>，无法测试；未完成安装测试即提交，驳回概率较高。
+
+</div>
+
+<div className="grid g3" style={{ marginTop: "16px" }}>
+
+<div className="card">
+
+<h3>🎯 一个 PR 只做一件事</h3>
+
+<p>
+  只能包含一个包的<b>一个版本</b>的完整多文件清单。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>📄 只放 manifest</h3>
+
+<p>README、doc/、拼写、工具的改动必须另开 PR。</p>
+
+</div>
+
+<div className="card">
+
+<h3>🔒 官方固定 URL</h3>
+
+<p>
+  版本固定的官方下载地址，<span className="no">禁用</span> /latest 这类浮动链接。
+</p>
+
+</div>
+
+</div>

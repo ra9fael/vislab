@@ -1,0 +1,15 @@
+export const meta = {
+  eyebrow: 'PATH RULE',
+  title: '项目站点只认相对路径',
+};
+
+```text
+✅ ./assets/slides.css
+✅ ../assets/logo.png
+❌ /assets/slides.css   ← 上线后 404
+```
+
+<p className="s-sub s-sub-tight">
+  站点挂在 <code>/&lt;repo&gt;/</code> 下，根路径引用会跳到域名根。这份幻灯片零外部依赖，
+  因此无论挂在哪里都能跑。
+</p>

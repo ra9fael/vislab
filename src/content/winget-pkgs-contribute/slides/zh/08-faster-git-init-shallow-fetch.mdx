@@ -1,0 +1,65 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Shallow Clone',
+  title: '更快方案：git init + 浅 fetch',
+};
+
+<div className="hl" style={{ marginBottom: "12px" }}>
+
+      <b>官方 <code>clone --filter=blob:none</code> 仍会下载全部 38 万+ commit 与 tree。</b>更快做法：<code>git init</code> 空白仓库 + <code>fetch --depth 1</code> 只取<b>最新一次提交</b>。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+
+        <pre data-lang="bash" className="code">{"git init winget-pkgs\ncd winget-pkgs\n\n# winget-pkgs 默认分支是 master\ngit branch --move master\n\ngit remote add origin $fork\n\n# 关键：只拉最新 1 个 commit\ngit fetch --depth 1 origin master\n\ngit sparse-checkout init --cone\ngit sparse-checkout set manifests/l/Lertaro Tools\ngit checkout master"}</pre>
+
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> 实测结论
+</h3>
+
+<ul>
+
+<li>
+  检出仅 <code>README.md</code> \+ <code>Tools/</code>
+</li>
+
+<li>
+  <code>git log</code> 只有 <b>1 条</b>；add / commit 正常
+</li>
+
+</ul>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> 代价：历史被截断
+</h3>
+
+<p>
+  浅仓库是 grafted 状态，<code>git log</code> 看不到历史；需要完整历史时补{' '}
+  <code>git fetch --unshallow</code>（会慢）。
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "12px", borderLeftColor: "#6366f1" }}>
+
+      <b>两种方案取舍：</b><span className="pill cy">浅 fetch</span>最快，适合「只提交一两个包」的场景　<span className="pill">clone --filter=blob:none</span>保留完整历史，<code>rebase upstream/master</code>、回溯排查更方便。
+
+</div>

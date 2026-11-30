@@ -1,0 +1,61 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Komac Basics',
+  title: 'komac 基本用法',
+};
+
+<div className="hl" style={{ marginBottom: "10px" }}>
+
+      <b>定位：</b>社区维护的跨平台清单生成工具，可替代 wingetcreate。<code>new</code> 交互式新建；<code>update &lt;Id&gt; --version … --urls …</code> 按版本重生，同样产出三份清单。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+
+        <pre data-lang="powershell" className="code">{"# 一次性配置 token（存于本地配置）\nkomac token add · komac token update\n\n# 交互式新建\nkomac new\n\n# 按版本重生，显式指定输出目录\nkomac update <Id> --version <版本> --urls <URL> --output ./manifests\n\n# 其他常用参数\nkomac update --help · --submit · --dry-run"}</pre>
+
+</div>
+
+<div style={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+
+<div className="card">
+
+<h3>🔑 token</h3>
+
+<p>
+  本地配置持久保存，重跑无需重加；更换用 <code>token update</code>。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>📁 --output &lt;目录&gt;</h3>
+
+<p>
+  <b>唯一触发写盘的参数</b>。不带则清单只在内存中，进程退出即丢失。<code>--dry-run</code>{' '}
+  为纯打印，同样不落盘。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🚀 --submit / Submit</h3>
+
+<p>代你 fork、建分支、开 PR；交互提示里也会单独询问。</p>
+
+</div>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px", borderLeftColor: "#fbbf24" }}>
+
+      <b>与 wingetcreate 的差异：</b>wingetcreate 执行完即按规范目录落盘，生成即可 <code>git add</code>；<b>komac 默认不落盘</b>，必须显式带 <code>--output</code>，详见下页。
+
+</div>

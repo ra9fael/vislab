@@ -144,9 +144,9 @@ vislab/
 | 条目                               | 状态                                                                                                |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `tutorials/github-pages-deploy`    | ✅ 已迁移（React + MDX）                                                                            |
+| `demos/html-slides-101`            | ✅ 已迁移（React + MDX，shared deck 引擎，`fluid` 版式）                                            |
+| `tutorials/winget-pkgs-contribute` | ✅ 已迁移（React + 双语 MDX，33 页共享 deck 引擎，中英文按需加载）                                  |
 | `demos/argus-waveform-zoom`        | ⏳ 静态过渡（`renderer: "static"`），React 化时按 `src/content/argus-waveform-zoom/NOTES.md` 保行为 |
-| `demos/html-slides-101`            | ⏳ 静态过渡，待并入 shared deck 引擎                                                                |
-| `tutorials/winget-pkgs-contribute` | ⏳ 静态过渡，33 张 slide 待并入 shared deck 引擎                                                    |
 
 基线快照：git tag `v0-vanilla`。
 

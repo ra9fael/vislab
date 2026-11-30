@@ -1,0 +1,111 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Silent Install',
+  title: 'Silent Install Switches',
+};
+
+<div className="grid g2">
+
+<div className="card">
+
+<h3>Common silent switches</h3>
+
+<table style={{ fontSize: "14px" }}>
+
+<tr>
+
+<th>Type</th>
+
+<th>Typical switches</th>
+
+</tr>
+
+<tr>
+
+<td>Inno Setup</td>
+
+<td>
+  <code>/VERYSILENT /NORESTART</code>
+</td>
+
+</tr>
+
+<tr>
+
+<td>NSIS</td>
+
+<td>
+  <code>/S</code>
+</td>
+
+</tr>
+
+<tr>
+
+<td>MSI wrapper</td>
+
+<td>
+  <code>/s /v /qn</code>
+</td>
+
+</tr>
+
+<tr>
+
+<td>MSI</td>
+
+<td>
+  <code>/quiet /qn</code> (usually automatic)
+</td>
+
+</tr>
+
+<tr>
+
+<td>WiX / Burn</td>
+
+<td>
+  <code>/quiet /norestart</code>
+</td>
+
+</tr>
+
+</table>
+
+</div>
+
+<div className="card">
+
+<h3>When AppsAndFeaturesEntries is needed</h3>
+
+<ul>
+
+<li>
+  The installer does not write DisplayVersion to the registry, and the DisplayName or ProductCode
+  contains a version
+</li>
+
+<li>
+  PackageVersion has diverged from registry DisplayVersion → declare it every version or users get
+  an <b>upgrade loop</b>
+</li>
+
+<li>The registry version cannot be sorted correctly by winget</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '20px' }}>
+  Goal: after installation, the <b>registry version / publisher / name</b> match the manifest.
+  Otherwise declare DisplayVersion, ProductCode, UpgradeCode or PackageFamilyName explicitly.
+</div>
+
+<div className="hl" style={{ marginTop: '14px', borderLeftColor: '#6366f1' }}>
+  <b>Version sorting:</b> non-numeric prefixes stripped (<code>v1.2.3</code> → <code>1.2.3</code>) ·
+  numeric beats string (<code>1.2.3</code> &gt; <code>1.2.3-beta</code>) · segments zero-padded (
+  <code>1.2</code> = <code>1.2.0</code>).
+</div>

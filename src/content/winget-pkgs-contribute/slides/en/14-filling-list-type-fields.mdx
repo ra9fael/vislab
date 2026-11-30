@@ -1,0 +1,51 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · List Fields',
+  title: 'Filling List-Type Fields',
+};
+
+<div className="hl" style={{ marginBottom: '10px' }}>
+  <b>Tags is a repeating prompt, not a comma-separated list.</b> Each entry is collected separately;
+  an empty ENTER ends the loop.
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> Correct
+</h3>
+<pre data-lang="text" className="code">
+  {
+    '[Tags] value is: productivity  ↵\n[Tags] value is: launcher      ↵\n[Tags] value is: search        ↵\n[Tags] value is:               ↵\n# empty = done'
+  }
+</pre>
+<p style={{ marginTop: '8px' }}>
+  Generated YAML: one <code>-</code> line per tag.
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> Wrong
+</h3>
+<pre data-lang="text" className="code">
+  {'[Tags] value is: search,launcher,productivity'}
+</pre>
+<p style={{ marginTop: '8px' }}>
+  The whole string becomes <b>one</b> tag and fails schema validation: each tag must be ≤ 40
+  characters.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '10px', borderLeftColor: '#fbbf24' }}>
+  <b>Same interaction applies</b> to other list-type fields. Multiple <b>installer URLs</b> are
+  different: space-separated on the command line, comma-separated in the prompt.
+</div>

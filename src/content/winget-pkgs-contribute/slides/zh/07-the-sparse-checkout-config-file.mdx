@@ -1,0 +1,90 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Config File',
+  title: '配置文件 .git/info/sparse-checkout',
+};
+
+<div className="hl" style={{ marginBottom: "10px" }}>
+
+      <b>本质是一个纯文本文件。</b><code>init</code> / <code>set</code> 只是往 <code>.git/info/sparse-checkout</code> 写规则——<b>手工编辑完全等价</b>，也是老版本 Git 的唯一做法。
+
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card">
+
+<h3>📄 cone 模式实测内容</h3>
+
+<pre style={{ fontSize: '12.4px' }}>
+  /\* !/\*/ /manifests/ !/manifests/\*/ /manifests/l/ !/manifests/l/\*/ /Tools/
+  /manifests/l/Lertaro/
+</pre>
+
+<p style={{ marginTop: '6px' }}>
+  由 <code>set manifests/l/Lertaro Tools</code> 自动生成。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🔤 语法规则</h3>
+
+<ul>
+
+<li>
+  每行一条路径，
+  <b>
+    支持 <code>\*</code> 通配符
+  </b>
+</li>
+
+<li>
+  <code>!</code> 开头表示<b>逻辑非</b>（排除）
+</li>
+
+<li>
+  <code>/\*</code> 根目录所有文件；<code>!/\*/</code> 排除所有子目录
+</li>
+
+<li>
+  逐层放行：包含 <code>/manifests/</code> → 排除其下 <code>\*/</code> → …→ 目标目录
+</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="grid g2" style={{ gap: "12px", marginTop: "10px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> 追加目录用 add
+</h3>
+
+        <pre data-lang="bash" className="code">{"git sparse-checkout add manifests/m\ngit checkout"}</pre>
+
+<p style={{ marginTop: '6px' }}>
+  实测生效。<span className="no">set 会覆盖整份列表</span>，add 才是追加。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>✏️ 手工编辑方式</h3>
+
+        <pre data-lang="bash" className="code">{"notepad .git/info/sparse-checkout\ngit sparse-checkout reapply"}</pre>
+
+<p style={{ marginTop: '6px' }}>
+  改完 <code>reapply</code> 让规则立即生效。
+</p>
+
+</div>
+
+</div>

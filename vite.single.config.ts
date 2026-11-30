@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { mdxCodeBlockPlugin } from './build/mdx-code-blocks';
 import { mdxPlugin } from './build/mdx-plugin';
 import { validateContentPlugin } from './build/validate-content';
 import { ROOT } from './scripts/lib/entries.mjs';
@@ -42,6 +43,7 @@ export default defineConfig({
   },
   plugins: [
     validateContentPlugin(),
+    mdxCodeBlockPlugin(),
     mdxPlugin,
     react(),
     viteSingleFile({ removeViteModuleLoader: true }),

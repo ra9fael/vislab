@@ -1,0 +1,47 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 2 · Shallow Clone',
+  title: 'Faster: git init + Shallow Fetch',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>Faster than the official clone command.</b> <code>--filter=blob:none</code> still downloads the
+  full commit and tree history; <code>--depth 1</code> fetches only the latest commit.
+</div>
+
+<div>
+  <pre data-lang="bash" className="code">
+    {
+      'git init winget-pkgs\ncd winget-pkgs\ngit branch --move master\ngit remote add origin $fork\ngit fetch --depth 1 origin master\ngit sparse-checkout init --cone\ngit sparse-checkout set manifests/l/Lertaro Tools\ngit checkout master'
+    }
+  </pre>
+</div>
+
+<div className="grid g2" style={{ marginTop: "12px", gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>
+  <span className="ok">✔</span> Shallow fetch
+</h3>
+
+<p>
+  Fastest for one-off submissions. Result: README + Tools only, one commit in the log; add / commit
+  work normally.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>Full-history clone</h3>
+
+<p>
+  Use when you need <code>rebase upstream/master</code> or history. Repo is grafted while shallow;{' '}
+  <code>git fetch --unshallow</code> restores it (slow).
+</p>
+
+</div>
+
+</div>

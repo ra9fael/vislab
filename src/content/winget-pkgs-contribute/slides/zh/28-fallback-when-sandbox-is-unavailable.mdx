@@ -1,0 +1,50 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 5 · Fallback',
+  title: '没有沙盒时的备选方案',
+};
+
+<pre data-lang="powershell" className="code">
+  {
+    '$m = "manifests/l/Lertaro/Lertaro/5.9.7"\n\n# ① 开启本地清单（需管理员 shell）\nwinget settings --enable LocalManifestFiles\n\n# ② 校验语法与结构\nwinget validate --manifest $m\n\n# ③ 实际安装（会装到本机）\nwinget install --manifest $m\n\n# ④ 核对版本 · ⑤ 测完卸载\nwinget list Lertaro.Lertaro\nwinget uninstall Lertaro.Lertaro'
+  }
+</pre>
+
+<div className="grid g3" style={{ marginTop: "16px" }}>
+
+<div className="card">
+
+<h3>🔑 必须管理员</h3>
+
+<p>
+  <code>winget settings</code> 需提权；企业管控设备可能被<b>组策略</b>拦截。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>⚠️ 会污染本机</h3>
+
+<p>
+  装完记得卸载，且<b>残留的注册表项、运行库仍在</b>，所以结论不如沙盒可信。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>🧭 四项自检</h3>
+
+<p>能静默装 · 版本匹配 · 发布者匹配 · 名称匹配。</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "14px" }}>
+
+      <b>家庭版 / 开不了虚拟化的折中：</b>用一台<b>一次性虚拟机</b>（Hyper-V、VMware、VirtualBox 快照）代替沙盒，测完回滚快照，效果等同。
+
+</div>

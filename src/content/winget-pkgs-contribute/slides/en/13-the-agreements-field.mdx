@@ -1,0 +1,45 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Agreements',
+  title: 'The Agreements Field',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>Agreements = licence terms the user must accept before installation.</b> For an MIT-licensed
+  tool whose installer has no EULA page, choose <code>SAVE AND EXIT</code> and skip it.
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div className="card" style={{ borderColor: "rgba(251,113,133,.3)" }}>
+
+<h3>
+  <span className="no">✘</span> Why skip
+</h3>
+
+<p>
+  Filling it forces every user to accept a prompt, and silent installs need an extra{' '}
+  <code>--accept-package-agreements</code>. An open-source tool with no EULA gains nothing.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>When to fill it</h3>
+
+<p>
+  Only if the installer really shows an "I agree" page. Choose <code>ADD NEW ITEM</code> and supply
+  AgreementLabel / AgreementUrl / AgreementAcceptance.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '12px' }}>
+  <b>General rule:</b> any <code>ADD NEW ITEM / SAVE AND EXIT</code> menu (Documentations, Icons,
+  Agreements …) uses ↑↓ + ENTER. Skip when not needed — everything can be added to the YAML
+  afterwards.
+</div>

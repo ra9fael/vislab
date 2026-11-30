@@ -1,0 +1,111 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 4 · Silent Install',
+  title: '静默安装参数',
+};
+
+<div className="grid g2">
+
+<div className="card">
+
+<h3>常见安装程序静默参数</h3>
+
+<table style={{ fontSize: "14px" }}>
+
+<tr>
+
+<th>类型</th>
+
+<th>典型静默参数</th>
+
+</tr>
+
+<tr>
+
+<td>Inno Setup</td>
+
+<td>
+  <code>/VERYSILENT /NORESTART</code>
+</td>
+
+</tr>
+
+<tr>
+
+<td>NSIS</td>
+
+<td>
+  <code>/S</code>
+</td>
+
+</tr>
+
+<tr>
+
+<td>MSI 包壳</td>
+
+<td>
+  <code>/s /v /qn</code>
+</td>
+
+</tr>
+
+<tr>
+
+<td>MSI</td>
+
+<td>
+  <code>/quiet /qn</code>（通常自动）
+</td>
+
+</tr>
+
+<tr>
+
+<td>WiX / Burn</td>
+
+<td>
+  <code>/quiet /norestart</code>
+</td>
+
+</tr>
+
+</table>
+
+</div>
+
+<div className="card">
+
+<h3>AppsAndFeaturesEntries 何时需要</h3>
+
+<ul>
+
+<li>
+  安装包<b>不写</b> DisplayVersion 到注册表，且 DisplayName 或 ProductCode 中含版本号
+</li>
+
+<li>
+  PackageVersion 曾与注册表 DisplayVersion 不一致 → 每版都要写 DisplayVersion，否则用户陷入
+  <b>升级死循环</b>
+</li>
+
+<li>注册表里的版本本身无法被 winget 正确排序</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: "20px" }}>
+
+      目标：装完后<b>注册表里的版本 / 发布者 / 名称</b>能与 manifest 对得上。对不上就要用 AppsAndFeaturesEntries（DisplayVersion、ProductCode、UpgradeCode、PackageFamilyName）显式声明。
+
+</div>
+
+<div className="hl" style={{ marginTop: "14px", borderLeftColor: "#6366f1" }}>
+
+      <b>版本号排序小抄：</b>自动去除非数字前缀（<code>v1.2.3</code> → <code>1.2.3</code>）· 数字优先于字符串（<code>1.2.3</code> &gt; <code>1.2.3-beta</code>）· 多段自动补零（<code>1.2</code> = <code>1.2.0</code>）。
+
+</div>

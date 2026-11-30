@@ -1,0 +1,45 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 6 · Commit & Pull Request',
+  title: 'Placing Files and Opening a PR',
+};
+
+<div className="hl" style={{ marginBottom: '12px' }}>
+  <b>Generate directly in the repository root</b> — the output is already in the correct location.
+  The sparse-checkout cone must include <code>manifests/l/Lertaro</code> before <code>git add</code>
+  .
+</div>
+
+<div className="grid g2" style={{ gap: "14px" }}>
+
+<div>
+<pre data-lang="bash" className="code">{"git add manifests/l/Lertaro/Lertaro/5.9.7/\ngit commit -m \"New package: Lertaro.Lertaro version 5.9.7\"\ngit push -u origin Lertaro.Lertaro-5.9.7"}</pre>
+<p style={{ marginTop: "8px" }}>
+For later versions use <code>New version:</code> as the commit prefix. Then click <b>Compare &amp; pull request</b> — base <code>microsoft/winget-pkgs : master</code>, head your branch.
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>Branch naming</h3>
+
+<p>
+  <code>&lt;Id&gt;-&lt;Version&gt;</code> with a hyphen, matching wingetcreate. Not enforced by
+  reviewers — they check the manifest path and filenames — but a dot-only name makes the version
+  hard to read.
+</p>
+
+<p style={{ marginTop: '8px' }}>
+  <b>Two routes:</b> tool auto-submission, or manual fork → branch → push → PR.
+</p>
+
+</div>
+
+</div>
+
+<div className="hl" style={{ marginTop: '12px', borderLeftColor: '#6366f1' }}>
+  <b>PR template self-check:</b> CLA signed · no duplicate · validated · install-tested · only
+  manifest files · stable official URL.
+</div>

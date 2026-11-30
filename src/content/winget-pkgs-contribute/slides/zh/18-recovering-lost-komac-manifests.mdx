@@ -1,0 +1,63 @@
+import { CodeBlock } from '@/shared/deck/CodeBlock';
+
+export const meta = {
+  eyebrow: 'Step 3 · Recovery',
+  title: 'komac 清单未落盘的补救',
+};
+
+<div className="grid g3" style={{ gap: "12px" }}>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>① 直接复制（最省事）</h3>
+
+<p>
+  终端未关闭时向上滚动，把打印出的 version / installer / defaultLocale 三份 YAML
+  复制存成文件，手动放入仓库提 PR，无需重跑。
+</p>
+
+</div>
+
+<div className="card" style={{ borderColor: "rgba(74,222,128,.32)" }}>
+
+<h3>② 重跑并落盘</h3>
+
+<p>
+  显式带 <code>--output</code>，且
+  <b>
+    不带 <code>--submit</code>
+  </b>
+  ；交互提示选择 <b>Write to files / Exit</b> 一类，不选 Submit。
+</p>
+
+</div>
+
+<div className="card">
+
+<h3>③ 落盘后再提交</h3>
+
+<p>
+  文件写到 <code>./manifests/y/Yricky/proxycrab/1.2.0/</code> 后，再决定用工具提交还是手动推分支。
+</p>
+
+</div>
+
+</div>
+
+<div style={{ marginTop: "12px" }}>
+
+      <pre data-lang="powershell" className="code">{"# 重跑：显式输出 + 不提交（写成单行以避免续行符问题）\nkomac update Yricky.proxycrab --version 1.2.0 --urls <URL> --output ./manifests"}</pre>
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px", borderLeftColor: "#fbbf24" }}>
+
+      <b>前提补充：</b>「别选 Submit、把清单存到本地」这一建议<b>必须带 <code>--output</code> 才成立</b>；否则仍是空手。<code>--dry-run</code> 同样不会生成文件。
+
+</div>
+
+<div className="hl" style={{ marginTop: "10px" }}>
+
+      <b>生成结果具有确定性：</b>同一版本 + 同一组 URL → 同样的 SHA256 与字段；重跑主要开销是重新下载安装包计算哈希，清单内容与首次一致。
+
+</div>
