@@ -1,0 +1,13 @@
+/* 这篇手册目录较长：宽屏下排成两列，避免目录盒子把首屏内容推得太低。
+   样式只在本页加载，不会影响其它教程。 */
+@media (min-width: 640px) {
+  .doc .toc {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 22px;
+  }
+
+  .doc .toc b {
+    grid-column: 1 / -1;
+  }
+}

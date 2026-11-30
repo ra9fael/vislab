@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -11,7 +13,19 @@ const ENTRIES = [
   { path: './demos/html-slides-101/', title: /PPT/ },
   { path: './tutorials/github-pages-deploy/', title: /GitHub Pages/ },
   { path: './tutorials/winget-pkgs-contribute/', title: /winget/ },
+  { path: './tutorials/adding-a-tutorial/', title: /如何开发并发布一篇教程/ },
 ];
+
+/**
+ * 首页卡片数量从生成的 demos.json 推导。
+ * 以前这里写死 2/2/4，每加一条内容测试就红一次 —— 那不该是测试要守的东西。
+ */
+const { items: INDEX_ITEMS } = JSON.parse(
+  readFileSync(join(process.cwd(), 'public/demos.json'), 'utf8'),
+) as { items: Array<{ kind: 'demo' | 'tutorial' }> };
+const DEMO_COUNT = INDEX_ITEMS.filter((item) => item.kind === 'demo').length;
+const TUTORIAL_COUNT = INDEX_ITEMS.filter((item) => item.kind === 'tutorial').length;
+const TOTAL_COUNT = INDEX_ITEMS.length;
 
 /** 收集失败请求与控制台错误，供各用例断言 */
 function watch(page: Page) {
@@ -33,8 +47,8 @@ test.describe('首页', () => {
     await page.goto('./');
 
     await expect(page).toHaveTitle(/Vis Lab/);
-    await expect(page.locator('#demos .card')).toHaveCount(2);
-    await expect(page.locator('#tutorials .card')).toHaveCount(2);
+    await expect(page.locator('#demos .card')).toHaveCount(DEMO_COUNT);
+    await expect(page.locator('#tutorials .card')).toHaveCount(TUTORIAL_COUNT);
     await expect(page.locator('.card').first()).toBeVisible();
 
     expect(failures, '有资源加载失败').toEqual([]);
@@ -64,7 +78,7 @@ test.describe('首页', () => {
     await expect(page.locator('.card').first()).toContainText('Argus');
 
     await page.getByRole('button', { name: '全部', exact: true }).click();
-    await expect(page.locator('.card')).toHaveCount(4);
+    await expect(page.locator('.card')).toHaveCount(TOTAL_COUNT);
   });
 
   test('无严重可访问性问题', async ({ page }) => {

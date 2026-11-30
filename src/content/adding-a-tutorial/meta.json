@@ -1,0 +1,8 @@
+{
+  "kind": "tutorial",
+  "title": "如何开发并发布一篇教程",
+  "description": "从建目录、写 meta.json、写 MDX，到构建体检与 GitHub Pages 发布的完整步骤，含常见报错与删除注意事项。",
+  "tags": ["教程", "工作流", "GitHub Pages", "MDX"],
+  "date": "2026-12-01",
+  "preview": "preview.png"
+}
