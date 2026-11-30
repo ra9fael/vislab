@@ -17,15 +17,19 @@ const ENTRIES = [
 ];
 
 /**
- * 首页卡片数量从生成的 demos.json 推导。
+ * 首页数量从生成的 demos.json 推导。
  * 以前这里写死 2/2/4，每加一条内容测试就红一次 —— 那不该是测试要守的东西。
+ *
+ * surface=index 的条目只出现在索引里，不算进卡片数；hidden 的条目根本不在 demos.json 里。
  */
 const { items: INDEX_ITEMS } = JSON.parse(
   readFileSync(join(process.cwd(), 'public/demos.json'), 'utf8'),
-) as { items: Array<{ kind: 'demo' | 'tutorial' }> };
-const DEMO_COUNT = INDEX_ITEMS.filter((item) => item.kind === 'demo').length;
-const TUTORIAL_COUNT = INDEX_ITEMS.filter((item) => item.kind === 'tutorial').length;
-const TOTAL_COUNT = INDEX_ITEMS.length;
+) as { items: Array<{ kind: 'demo' | 'tutorial'; surface: 'card' | 'index' }> };
+const CARD_ITEMS = INDEX_ITEMS.filter((item) => item.surface === 'card');
+const DEMO_COUNT = CARD_ITEMS.filter((item) => item.kind === 'demo').length;
+const TUTORIAL_COUNT = CARD_ITEMS.filter((item) => item.kind === 'tutorial').length;
+const TOTAL_COUNT = CARD_ITEMS.length;
+const INDEX_TOTAL = INDEX_ITEMS.length;
 
 /** 收集失败请求与控制台错误，供各用例断言 */
 function watch(page: Page) {
@@ -55,6 +59,16 @@ test.describe('首页', () => {
     expect(errors, '有控制台错误').toEqual([]);
   });
 
+  test('索引列出全部非 hidden 条目', async ({ page }) => {
+    await page.goto('./');
+
+    await expect(page.locator('#index .index-row')).toHaveCount(INDEX_TOTAL);
+    await expect(page.locator('#index .index-row').first()).toBeVisible();
+    // 索引与卡片指向同一个目录 URL
+    const href = await page.locator('#index .index-link').first().getAttribute('href');
+    expect(href).toMatch(/^\.\/(demos|tutorials)\/[a-z0-9-]+\/$/);
+  });
+
   test('搜索写进 URL，刷新后筛选状态保留', async ({ page }) => {
     await page.goto('./');
     await page.getByLabel('搜索条目').fill('winget');
@@ -62,6 +76,7 @@ test.describe('首页', () => {
     await expect(page).toHaveURL(/[?&]q=winget/);
     await expect(page.locator('#demos .card')).toHaveCount(0);
     await expect(page.locator('#tutorials .card')).toHaveCount(1);
+    await expect(page.locator('#index .index-row')).toHaveCount(1);
 
     // 这是旧版没有的能力：链接可分享、刷新不丢
     await page.reload();

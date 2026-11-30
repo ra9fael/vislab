@@ -51,7 +51,13 @@ meta.json ──┬─→ src/site/registry.ts（import.meta.glob，构建期打
 `renderer` 字段表示渲染方式：
 
 - `react`（默认）：由 `src/content/<slug>/main.tsx` 渲染，`gen-shells` 生成入口壳
-- `static`：过渡期兜底，页面由 `public/<dir>/<slug>/index.html` 提供（目前没有条目在用）
+- `static`：页面由 `public/<dir>/<slug>/index.html` 原样提供，适合已经写好的单文件 HTML
+
+`surface` 字段表示曝光档位：
+
+- `card`（默认）：首页卡片墙 + 索引
+- `index`：只进首页索引，不上卡片墙（适合没有封面的一次性页面）
+- `hidden`：卡片和索引都不进，只能通过直链访问
 
 迁移一个条目 = 把 `static` 改成 `react`（或删掉该字段）+ 删掉 `public/` 下的旧副本。
 

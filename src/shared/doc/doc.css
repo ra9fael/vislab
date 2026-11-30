@@ -106,6 +106,13 @@
   padding: 0 2px;
 }
 
+/* 正文里的长 URL / 长标识符：允许断行，否则窄屏会把整页撑出横向滚动。
+   只作用于非 pre 的行内代码；表格内的 code 交给表格自己横向滚动。 */
+.doc :not(pre) > code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- 表格 ---------- */
 .doc table {
   width: 100%;
@@ -143,5 +150,10 @@
   .doc th,
   .doc td {
     white-space: normal;
+  }
+  /* 窄屏下表格会压缩列宽；给首列兜底，避免中文被挤成一字一行 */
+  .doc th:first-child,
+  .doc td:first-child {
+    min-width: 7em;
   }
 }

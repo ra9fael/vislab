@@ -24,5 +24,5 @@ for (const item of payload.items) {
   console.log(`  ${mark} [${item.kind.padEnd(8)}] ${item.title}  →  ${item.url}`);
 }
 
-const hidden = entries.filter((e) => e.hidden).length;
-if (hidden) console.log(`  （另有 ${hidden} 个 hidden 条目未写入索引）`);
+const hidden = entries.filter((e) => e.surface === 'hidden').length;
+if (hidden) console.log(`  （另有 ${hidden} 个 surface=hidden 条目未写入索引）`);

@@ -63,7 +63,17 @@ https://<user>.github.io/<repo>/tutorials/my-first-tutorial/
 - `preview` 写了就必须真的放这个文件，否则构建直接报错。不想放图就删掉这一行。
 - 字段严格校验，**多写一个不认识的字段也会报错**。
 
-可选字段：`slug`（覆盖 URL 段）、`featured`（首页「最新稿」优先指向它）、`hidden`（不上首页但仍能构建）、`lang`。
+可选字段：`slug`（覆盖 URL 段）、`featured`（首页「最新稿」优先指向它）、`surface`（曝光档位，见下）、`lang`。
+
+`surface` 决定条目出现在哪里：
+
+| 值             | 首页卡片 | 索引 | 适用场景                             |
+| -------------- | -------- | ---- | ------------------------------------ |
+| `card`（默认） | ✅       | ✅   | 正常条目                             |
+| `index`        | ❌       | ✅   | 没有封面、不想占首页版面的一次性页面 |
+| `hidden`       | ❌       | ❌   | 只能通过直链访问                     |
+
+索引是首页底部的一份完整列表（含 `card` 与 `index` 条目）。GitHub Pages 不做目录列表，所以一个目录要能被找到，必须有索引或直链。
 
 <h2 id="s5">写入口与正文</h2>
 
@@ -238,12 +248,15 @@ tutorials/<slug>/index.html
 
 <h2 id="s13">其它内容形态</h2>
 
-| 形态        | 入口                   | 参考条目                                                  |
-| ----------- | ---------------------- | --------------------------------------------------------- |
-| 幻灯片 deck | `<Deck slides={…} />`  | `src/content/html-slides-101/`、`winget-pkgs-contribute/` |
-| 自定义演示  | 自己 `createRoot` 渲染 | `src/content/argus-waveform-zoom/`                        |
+| 形态        | 入口                                                            | 参考条目                                                  |
+| ----------- | --------------------------------------------------------------- | --------------------------------------------------------- |
+| 幻灯片      | `<Deck slides={…} />`                                           | `src/content/html-slides-101/`、`winget-pkgs-contribute/` |
+| 自定义演示  | 自己 `createRoot` 渲染                                          | `src/content/argus-waveform-zoom/`                        |
+| 单文件 HTML | `"renderer": "static"`，页面放 `public/<dir>/<slug>/index.html` | 不需要 `main.tsx`                                         |
 
 共同点：都只要一个 `src/content/<slug>/` 目录 + `meta.json`，构建与发布流程完全一致。
+
+`renderer: "static"` 是最省事的一种：`public/` 下的文件会被原样复制到 `dist/`，不经过 React 打包。只要保证它内部用相对路径、不引用外部 CDN，`npm run check:paths` 就会替你守住子路径部署。
 
 <h2 id="s14">一句话记住</h2>
 

@@ -2,10 +2,11 @@ import { CardWall } from './components/CardWall';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { IndexList } from './components/IndexList';
 import { PathNote } from './components/PathNote';
 import { Toolbar } from './components/Toolbar';
 import { useEntriesFilter } from './hooks/useEntriesFilter';
-import { visibleEntries } from './registry';
+import { indexEntries } from './registry';
 
 export function App() {
   const filter = useEntriesFilter();
@@ -14,7 +15,7 @@ export function App() {
     <>
       <Header />
       <main className="wrap">
-        <Hero total={visibleEntries.length} />
+        <Hero total={indexEntries.length} />
         <Toolbar filter={filter} />
         <CardWall
           id="demos"
@@ -32,6 +33,7 @@ export function App() {
           entries={filter.groups.tutorial}
           onClearFilters={filter.clearTag}
         />
+        <IndexList entries={filter.indexList} onClearFilters={filter.clearTag} />
         <PathNote />
       </main>
       <Footer />

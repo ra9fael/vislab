@@ -31,9 +31,15 @@ export const metaSchema = z
     /** 同目录下的缩略图文件名，省略则首页显示文字占位 */
     preview: z.string().optional(),
     featured: z.boolean().default(false),
-    /** static = 过渡期仍由 public/ 下的旧单文件 HTML 提供 */
+    /** static = 页面由 public/ 下已写好的单文件 HTML 原样提供 */
     renderer: z.enum(['react', 'static']).default('react'),
-    hidden: z.boolean().default(false),
+    /**
+     * 曝光档位：
+     *   card   = 首页大卡片 + 索引（默认）
+     *   index  = 不上卡片，只进首页索引列表（适合没有封面的一次性页面）
+     *   hidden = 卡片和索引都不进，只能通过直链访问
+     */
+    surface: z.enum(['card', 'index', 'hidden']).default('card'),
     lang: z.string().default('zh-CN'),
     /** React 条目的源码入口，默认 main.tsx */
     entry: z.string().default('main.tsx'),

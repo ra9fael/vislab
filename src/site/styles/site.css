@@ -346,6 +346,53 @@
   text-underline-offset: 3px;
 }
 
+/* ---------- 索引 ---------- */
+.index-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.index-row {
+  border-bottom: 1px solid var(--line);
+}
+
+.index-link {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 6px;
+  font-size: 13.5px;
+  color: var(--text);
+  transition: var(--dur-fast);
+}
+
+.index-link:hover {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+.index-kind {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--accent-ink);
+}
+
+.index-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.index-date {
+  font-size: 11.5px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- 说明与页脚 ---------- */
 .note {
   background: #fff;
@@ -390,5 +437,9 @@
   }
   .grid {
     grid-template-columns: 1fr;
+  }
+  /* 窄屏索引允许标题换行，不要用省略号把标题截断 */
+  .index-title {
+    white-space: normal;
   }
 }

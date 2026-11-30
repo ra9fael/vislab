@@ -49,7 +49,7 @@ function normalize(raw: Partial<Meta>, dirSlug: string): Entry {
     previewUrl: previewKey ? previewModules[previewKey] : undefined,
     featured: raw.featured ?? false,
     renderer: raw.renderer ?? 'react',
-    hidden: raw.hidden ?? false,
+    surface: raw.surface === 'index' || raw.surface === 'hidden' ? raw.surface : 'card',
     lang: raw.lang ?? 'zh-CN',
     entry: raw.entry ?? 'main.tsx',
   };
@@ -66,8 +66,8 @@ function buildEntries(): Entry[] {
 /** 全部条目（按日期倒序） */
 export const entries = buildEntries();
 
-/** 首页展示用（过滤掉 hidden） */
-export const visibleEntries = entries.filter((entry) => !entry.hidden);
+/** 索引条目：除 hidden 外的全部内容 */
+export const indexEntries = entries.filter((entry) => entry.surface !== 'hidden');
 
-/** 「最新稿」导航指向的条目 */
-export const featuredEntry = entries.find((entry) => entry.featured) ?? visibleEntries[0];
+/** 「最新稿」导航指向的条目（hidden 不参与） */
+export const featuredEntry = indexEntries.find((entry) => entry.featured) ?? indexEntries[0];

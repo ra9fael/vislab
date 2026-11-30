@@ -15,6 +15,7 @@ export function Header() {
         <nav className="nav" aria-label="主导航">
           <a href="#demos">演示</a>
           <a href="#tutorials">教程</a>
+          <a href="#index">索引</a>
           {featuredEntry && <a href={`./${featuredEntry.url}`}>最新稿</a>}
         </nav>
       </div>

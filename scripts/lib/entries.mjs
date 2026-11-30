@@ -20,13 +20,20 @@ export const CONTENT_DIR = join(ROOT, 'src/content');
 /** kind → 公开 URL 前缀目录 */
 export const KIND_DIR = { demo: 'demos', tutorial: 'tutorials' };
 
+/** 曝光档位：card = 首页卡片 + 索引，index = 只进索引，hidden = 只可直链 */
+const SURFACES = new Set(['card', 'index', 'hidden']);
+
+function normalizeSurface(value) {
+  return SURFACES.has(value) ? value : 'card';
+}
+
 /**
  * 读取全部条目。按 date 降序、slug 升序排列。
  * @returns {Array<{
  *   slug: string, kind: 'demo' | 'tutorial', dir: string, url: string,
  *   renderer: 'react' | 'static', title: string, description: string,
  *   tags: string[], date: string, preview: string, featured: boolean,
- *   hidden: boolean, lang: string,
+ *   surface: 'card' | 'index' | 'hidden', lang: string,
  *   contentDir: string, metaPath: string, entryPath: string, sourceEntry: string,
  * }>}
  */
@@ -60,7 +67,7 @@ export function readEntries() {
         date: meta.date ?? '',
         preview: meta.preview ?? '',
         featured: Boolean(meta.featured),
-        hidden: Boolean(meta.hidden),
+        surface: normalizeSurface(meta.surface),
         lang: meta.lang ?? 'zh-CN',
         contentDir,
         metaPath,
@@ -86,10 +93,11 @@ export function toIndexPayload(entries) {
   return {
     generated: 'scripts/gen-index.mjs',
     items: entries
-      .filter((e) => !e.hidden)
+      .filter((e) => e.surface !== 'hidden')
       .map((e) => ({
         kind: e.kind,
         slug: e.slug,
+        surface: e.surface,
         title: e.title,
         description: e.description,
         tags: e.tags,

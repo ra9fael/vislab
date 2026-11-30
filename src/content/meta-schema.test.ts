@@ -17,10 +17,17 @@ describe('metaSchema', () => {
       tags: [],
       featured: false,
       renderer: 'react',
-      hidden: false,
+      surface: 'card',
       lang: 'zh-CN',
       entry: 'main.tsx',
     });
+  });
+
+  it('只接受 card / index / hidden 三种曝光档位', () => {
+    expect(metaSchema.safeParse({ ...valid, surface: 'index' }).success).toBe(true);
+    expect(metaSchema.safeParse({ ...valid, surface: 'hidden' }).success).toBe(true);
+    expect(metaSchema.safeParse({ ...valid, surface: 'listed' }).success).toBe(false);
+    expect(metaSchema.safeParse({ ...valid, hidden: true }).success).toBe(false);
   });
 
   it('拒绝非法日期', () => {
