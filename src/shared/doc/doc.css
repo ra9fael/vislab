@@ -1,0 +1,146 @@
+/* 教程 / 长文页面的版式。与首页共用 tokens，但独立于卡片墙样式。 */
+
+.doc {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 44px 24px 80px;
+}
+
+.crumb {
+  font-size: 12.5px;
+  color: var(--faint);
+  margin-bottom: 22px;
+}
+
+.crumb a {
+  color: var(--accent-ink);
+}
+
+.doc h1 {
+  font-size: 31px;
+  letter-spacing: -0.8px;
+  line-height: 1.3;
+  margin: 0 0 10px;
+}
+
+.lead {
+  font-size: 15px;
+  color: var(--text-soft);
+  margin: 0 0 26px;
+}
+
+.toc {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 34px;
+  font-size: 13px;
+}
+
+.toc b {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+
+.toc a {
+  display: block;
+  color: var(--accent-ink);
+  padding: 2px 0;
+}
+
+.doc h2 {
+  font-size: 20px;
+  margin: 38px 0 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+  letter-spacing: -0.3px;
+  scroll-margin-top: 80px;
+}
+
+.doc h3 {
+  font-size: 15px;
+  margin: 22px 0 8px;
+}
+
+.doc p,
+.doc li {
+  font-size: 14px;
+  color: var(--text-body);
+}
+
+.doc li {
+  margin: 5px 0;
+}
+
+.doc code {
+  white-space: nowrap;
+}
+
+/* ---------- 代码块（shiki 产物）---------- */
+.doc pre {
+  background: #1e2634;
+  color: #dce6f5;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.doc pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+  white-space: pre;
+  display: grid; /* shiki 的行是 span[data-line]，用 grid 避免行间空白 */
+}
+
+.doc pre code [data-line] {
+  padding: 0 2px;
+}
+
+/* ---------- 表格 ---------- */
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 14px 0;
+  display: block;
+  overflow-x: auto;
+}
+
+.doc th,
+.doc td {
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.doc table code {
+  white-space: nowrap;
+}
+
+.doc th {
+  background: #f2f5fa;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .doc {
+    padding: 28px 18px 60px;
+  }
+  .doc h1 {
+    font-size: 25px;
+  }
+  .doc th,
+  .doc td {
+    white-space: normal;
+  }
+}

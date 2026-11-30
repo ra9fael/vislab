@@ -1,0 +1,394 @@
+/* 首页卡片墙样式。类名沿用旧站命名，方便与 v0-vanilla 截图逐像素对比。 */
+
+.wrap {
+  max-width: var(--wrap-max);
+  margin: 0 auto;
+  padding: 0 var(--wrap-pad);
+}
+
+/* ---------- 顶部导航 ---------- */
+.top {
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.top-inner {
+  height: var(--top-h);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+
+.brand em {
+  font-style: normal;
+  color: var(--accent-ink);
+}
+
+.mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 14px;
+  background: linear-gradient(135deg, var(--accent-light), var(--accent-strong));
+  box-shadow: var(--shadow-mark);
+}
+
+.nav {
+  margin-left: auto;
+  display: flex;
+  gap: 22px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.nav a:hover {
+  color: var(--accent-ink);
+}
+
+/* ---------- 头图区 ---------- */
+.hero {
+  padding: 64px 0 38px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  color: var(--accent-ink);
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.hero h1 {
+  font-size: 38px;
+  line-height: 1.25;
+  letter-spacing: -1.2px;
+  margin: 0 0 14px;
+}
+
+.hero p {
+  max-width: 720px;
+  color: var(--text-soft);
+  font-size: 15px;
+  margin: 0 0 20px;
+}
+
+.hero-meta {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hero-meta b {
+  color: var(--text);
+}
+
+/* ---------- 工具栏 ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 8px 0 34px;
+}
+
+.search-field {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 340px;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.search {
+  flex: 1;
+  width: 100%;
+  padding: 10px 14px 10px 33px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--text);
+  outline: none;
+}
+
+.search:focus {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text-body);
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: var(--dur-fast);
+}
+
+.chip:hover {
+  border-color: #b9cde9;
+  color: var(--accent-ink);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--accent-on);
+  border-color: var(--accent-on);
+  color: #fff;
+}
+
+/* ---------- 分组与卡片 ---------- */
+.group {
+  margin-bottom: 48px;
+}
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.group-head h2 {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+
+.count {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 18px;
+}
+
+/* 卡片入场动画的包装层：让 .card 继续撑满格子 */
+.card-item {
+  display: flex;
+  animation: card-in 0.28s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: var(--dur-base);
+  box-shadow: var(--shadow-card);
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.card:focus-visible {
+  border-color: var(--accent-border);
+}
+
+.thumb {
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, var(--thumb-a), var(--thumb-b));
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.thumb .ph {
+  font-size: 30px;
+  font-weight: 800;
+  color: #b9c9e2;
+  letter-spacing: -1px;
+}
+
+.card-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.card-kind {
+  font-size: 10.5px;
+  letter-spacing: 1px;
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+
+.card h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+  letter-spacing: -0.2px;
+}
+
+.card p {
+  font-size: 12.8px;
+  color: var(--text-body);
+  margin: 0 0 14px;
+  flex: 1;
+}
+
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.tag {
+  font-size: 11px;
+  background: var(--surface-tag);
+  color: var(--tag-text);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--faint);
+  border-top: 1px solid var(--divide);
+  padding-top: 12px;
+}
+
+.go {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: 36px;
+  text-align: center;
+  color: var(--faint);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+  font-size: 13px;
+}
+
+.empty-reset {
+  display: block;
+  margin: 10px auto 0;
+  border: none;
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- 说明与页脚 ---------- */
+.note {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin-bottom: 48px;
+}
+
+.note h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+
+.note p {
+  font-size: 13px;
+  color: var(--text-soft);
+  margin: 0;
+}
+
+.foot {
+  border-top: 1px solid var(--line);
+  padding: 20px 24px 34px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+@media (max-width: 640px) {
+  .hero h1 {
+    font-size: 29px;
+  }
+  .hero {
+    padding: 44px 0 28px;
+  }
+  .nav {
+    display: none;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

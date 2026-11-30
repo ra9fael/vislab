@@ -1,126 +1,14 @@
-<!DOCTYPE html>
+<!-- 自动生成：scripts/gen-shells.mjs · 请勿手改 -->
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub Pages 项目站点部署与子路径陷阱 · Vis Lab</title>
-<link rel="stylesheet" href="../../assets/site.css">
-<style>
-  .doc{max-width:780px;margin:0 auto;padding:44px 24px 80px}
-  .crumb{font-size:12.5px;color:var(--soft);margin-bottom:22px}
-  .crumb a{color:var(--accent)}
-  .doc h1{font-size:31px;letter-spacing:-.8px;line-height:1.3;margin:0 0 10px}
-  .lead{font-size:15px;color:#5b6676;margin:0 0 26px}
-  .toc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin-bottom:34px;font-size:13px}
-  .toc b{display:block;margin-bottom:8px;font-size:12px;letter-spacing:.5px;color:var(--muted)}
-  .toc a{display:block;color:var(--accent);padding:2px 0}
-  .doc h2{font-size:20px;margin:38px 0 12px;padding-bottom:9px;border-bottom:1px solid var(--line);letter-spacing:-.3px}
-  .doc h3{font-size:15px;margin:22px 0 8px}
-  .doc p,.doc li{font-size:14px;color:#4b5769}
-  .doc li{margin:5px 0}
-  pre{background:#1e2634;color:#dce6f5;padding:16px 18px;border-radius:9px;overflow:auto;font-size:12.5px;line-height:1.65}
-  pre code{background:none;color:inherit;padding:0;font-size:inherit}
-  table{width:100%;border-collapse:collapse;font-size:13px;margin:14px 0}
-  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left}
-  th{background:#f2f5fa;font-weight:600}
-  .warn{background:#fff8ec;border:1px solid #f0dcb8;border-left:3px solid #e5a13c;border-radius:8px;padding:14px 18px;margin:16px 0;font-size:13.5px;color:#6b573a}
-  .ok{background:#edf8f2;border:1px solid #c9e9d8;border-left:3px solid #32b87b;border-radius:8px;padding:14px 18px;margin:16px 0;font-size:13.5px;color:#2f6149}
-  .doc code{white-space:nowrap}
-</style>
+<meta name="description" content="用户站点与项目站点的区别、相对路径铁律、两种发布源怎么选、.nojekyll 与 GITHUB_TOKEN 静默不触发构建的坑，以及配额与用途红线。">
 </head>
 <body>
-<div class="doc">
-  <div class="crumb"><a href="../../">← Vis Lab 首页</a> / 教程</div>
-  <h1>GitHub Pages 项目站点部署与子路径陷阱</h1>
-  <p class="lead">把可视化演示、幻灯片和教程放进一个专门的仓库，用 <code>https://username.github.io/&lt;repo&gt;/</code> 在线访问。这篇把会咬人的坑一次说清。</p>
-
-  <div class="toc">
-    <b>目录</b>
-    <a href="#s1">1. 用户站点 vs 项目站点</a>
-    <a href="#s2">2. 相对路径是唯一铁律</a>
-    <a href="#s3">3. 三种内容的真实待遇</a>
-    <a href="#s4">4. 发布源怎么选</a>
-    <a href="#s5">5. 目录结构</a>
-    <a href="#s6">6. 配额与用途红线</a>
-    <a href="#s7">7. 最短上线路径</a>
-  </div>
-
-  <h2 id="s1">1. 用户站点 vs 项目站点</h2>
-  <p>每个账号只能有一个用户/组织站点，仓库名必须精确等于 <code>username.github.io</code>，挂在根路径 <code>/</code>。项目站点则数量不限，任何仓库都能开，但会多一层 <code>/&lt;repo&gt;/</code> 子路径。已有用户站点另有其用时，专门开一个项目仓库是标准做法。</p>
-  <table>
-    <tr><th></th><th>用户站点</th><th>项目站点</th></tr>
-    <tr><td>仓库名</td><td><code>username.github.io</code></td><td>任意，如 <code>vis-lab</code></td></tr>
-    <tr><td>URL</td><td><code>username.github.io/</code></td><td><code>username.github.io/vis-lab/</code></td></tr>
-    <tr><td>数量</td><td>每账号 1 个</td><td>不限</td></tr>
-    <tr><td>路径基准</td><td><code>/</code></td><td><code>/vis-lab/</code></td></tr>
-  </table>
-  <p>绑定自定义域名后 URL 回到根路径。如果全站坚持用相对路径，这次跃迁不需要改任何一行代码。</p>
-
-  <h2 id="s2">2. 相对路径是唯一铁律</h2>
-  <p>这是 GitHub Pages 最高频的翻车点：本地双击 <code>index.html</code> 一切正常，上线后 CSS/JS 全部 404。原因通常是把资源写成了以 <code>/</code> 开头的根路径，浏览器会去 <code>https://username.github.io/assets/x.css</code> 找，而实际文件在 <code>/vis-lab/assets/x.css</code>。</p>
-<pre><code>✅ ./assets/site.css
-✅ ../assets/logo.png
-✅ ../demos/other/
-❌ /assets/site.css
-❌ /js/app.js</code></pre>
-  <p>每个条目用一个目录 + 目录内 <code>index.html</code>，用目录 URL 访问（<code>./demos/argus/</code>）。这样相对路径的基准永远是目录本身，与站点挂在哪一层无关。</p>
-  <div class="ok"><b>本地验证子路径：</b>把仓库放进 <code>serve/vis-lab/</code>，在 <code>serve/</code> 下执行 <code>python3 -m http.server</code>，访问 <code>http://localhost:8000/vis-lab/</code> —— 这就是线上形态。别用 <code>file://</code> 验证部署。</div>
-  <p>如果改用生成器，必须显式声明 base：VitePress <code>base:'/vis-lab/'</code>、Astro <code>base:'/vis-lab/'</code>、Docusaurus <code>url</code> + <code>baseUrl</code>、Jekyll <code>--baseurl</code>。纯手写 HTML 完全不用管这层。</p>
-
-  <h2 id="s3">3. 三种内容的真实待遇</h2>
-  <p>Pages 是静态文件服务器，不是网盘，也不是 PPT 播放器。</p>
-  <table>
-    <tr><th>内容</th><th>能否直接放</th><th>关键动作</th></tr>
-    <tr><td>HTML 演示</td><td>✅ 一等公民</td><td>原样即可，依赖全部 vendor 进仓库</td></tr>
-    <tr><td>.pptx</td><td>❌ 只会触发下载</td><td>转 reveal.js / Marp / Slidev 的 HTML，或导出 PDF 用浏览器查看器</td></tr>
-    <tr><td>Markdown 教程</td><td>⚠️ 视发布源而定</td><td>分支模式跑 Jekyll 才会渲染；纯静态模式下只是原样文本，建议交付 HTML</td></tr>
-  </table>
-  <p>原始 <code>.pptx</code> 可以留在 <code>src/</code> 存档，但线上交付物应该是 HTML 或 PDF。reveal.js 这类方案还有个好处：整个文件夹拷到没网的电脑上，双击 <code>index.html</code> 照样能演讲。</p>
-
-  <h2 id="s4">4. 发布源怎么选</h2>
-  <h3>方案 A · 分支模式（纯静态，最省事）</h3>
-  <p>Settings → Pages → Build and deployment → <b>Deploy from a branch</b> → <code>main / (root)</code>。不需要写 workflow，<code>git push</code> 即上线。新增条目时在本地跑一次 <code>python3 tools/build_index.py</code> 重建 <code>demos.json</code>。</p>
-  <div class="warn"><b>两个阴险的坑：</b>① 用 <code>GITHUB_TOKEN</code> 推送的提交不会触发分支模式的 Pages 构建，站点会静默停在旧版本；② 分支模式默认跑一次冻结版 Jekyll，任何以 <code>_</code> 开头的目录会被吞掉 —— 放一个空的 <code>.nojekyll</code> 文件可禁用。另外禁用仓库的 Actions 会连分支模式一起断掉，因为发布本身也走 Actions 流水线。</div>
-  <h3>方案 B · GitHub Actions（需要构建步骤）</h3>
-  <p>要自动生成首页索引、把 Marp/PPT 编译成 HTML，就选 <b>GitHub Actions</b> 作为发布源。仓库里已附带 <code>.github/workflows/deploy.yml</code>：构建到 <code>_site/</code> → <code>upload-pages-artifact</code> → <code>deploy-pages</code>。工作流必须声明 <code>pages: write</code> 与 <code>id-token: write</code>，缺了会在部署阶段报权限错；且只对默认分支部署，PR 只跑构建不部署。自定义工作流不受「每小时 10 次构建」限制，也不需要 <code>.nojekyll</code>。</p>
-
-  <h2 id="s5">5. 目录结构</h2>
-<pre><code>vis-lab/
-├── index.html                  # 卡片墙首页，读 ./demos.json
-├── demos.json                  # 自动生成的索引（静态模式也自带一份）
-├── assets/                     # 共用 CSS / JS / 图片
-├── demos/
-│   └── &lt;slug&gt;/
-│       ├── index.html          # 单文件演示
-│       ├── meta.json           # 标题 / 描述 / 标签 / 缩略图
-│       └── preview.png
-├── tutorials/&lt;slug&gt;/          # 同上结构
-├── tools/build_index.py        # 扫 meta.json 生成 demos.json
-├── .github/workflows/deploy.yml
-├── .nojekyll
-└── README.md</code></pre>
-  <p>新增条目只需三步：复制一个目录 → 写 <code>meta.json</code> → push。索引脚本会自动把它收进首页卡片墙，不用手改链接列表。</p>
-
-  <h2 id="s6">6. 配额与用途红线</h2>
-  <table>
-    <tr><th>项目</th><th>官方口径</th></tr>
-    <tr><td>源仓库</td><td>建议 ≤ 1 GB</td></tr>
-    <tr><td>发布后站点</td><td>≤ 1 GB</td></tr>
-    <tr><td>带宽</td><td>软限 100 GB / 月，超限可能触发 429</td></tr>
-    <tr><td>构建频率</td><td>软限 10 次 / 小时；自定义 Actions 工作流不适用</td></tr>
-    <tr><td>单次部署</td><td>超过 10 分钟超时</td></tr>
-  </table>
-  <p>纯 HTML 演示站几乎碰不到上限，但几段录屏就能把 1 GB 吃干净，视频建议外链对象存储。</p>
-  <div class="warn"><b>可见性与用途：</b>GitHub Free 要求仓库必须 public；即使升级到 Pro/Team 用私有仓库，<b>发布出来的站点依然全网公开可访问</b>。别在教程里夹带 token 或内部资料。官方明确禁止把 Pages 当免费主机经营电商、商业 SaaS 或促成交易，也不应用于处理密码、信用卡等敏感信息。</div>
-
-  <h2 id="s7">7. 最短上线路径</h2>
-<pre><code>git init
-git add -A &amp;&amp; git commit -m "init vis-lab"
-git remote add origin https://github.com/&lt;user&gt;/vis-lab.git
-git push -u origin main
-# Settings → Pages → Deploy from a branch → main / (root)
-# 一分钟后访问 https://&lt;user&gt;.github.io/vis-lab/</code></pre>
-  <p>自定义域名只要丢一个内容为域名的 <code>CNAME</code> 文件进发布根目录，并在 DNS 侧配好解析即可。参考仓库里的 <code>CNAME.example</code>。</p>
-</div>
+<div id="root"></div>
+<script type="module" src="/src/content/github-pages-deploy/main.tsx"></script>
 </body>
 </html>

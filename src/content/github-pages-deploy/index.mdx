@@ -1,0 +1,133 @@
+import { Warn, Ok, Note } from '@/shared/doc/Callout';
+
+{/* 标题用显式 id，与 content.ts 里的目录项一一对应。改标题记得同步目录。 */}
+
+<h2 id="s1">1. 用户站点 vs 项目站点</h2>
+
+每个账号只能有一个用户/组织站点，仓库名必须精确等于 `username.github.io`，挂在根路径 `/`。项目站点则数量不限，任何
+仓库都能开，但会多一层 `/<repo>/` 子路径。已有用户站点另有其用时，专门开一个项目仓库是标准做法。
+
+|          | 用户站点              | 项目站点                      |
+| -------- | --------------------- | ----------------------------- |
+| 仓库名   | `username.github.io`  | 任意，如 `vis-lab`            |
+| URL      | `username.github.io/` | `username.github.io/vis-lab/` |
+| 数量     | 每账号 1 个           | 不限                          |
+| 路径基准 | `/`                   | `/vis-lab/`                   |
+
+绑定自定义域名后 URL 回到根路径。如果全站坚持用相对路径，这次跃迁不需要改任何一行代码。
+
+<h2 id="s2">2. 相对路径是唯一铁律</h2>
+
+这是 GitHub Pages 最高频的翻车点：本地双击 `index.html` 一切正常，上线后 CSS/JS 全部 404。原因通常是把资源写成了以
+`/` 开头的根路径，浏览器会去 `https://username.github.io/assets/x.css` 找，而实际文件在
+`/vis-lab/assets/x.css`。
+
+```text
+✅ ./assets/site.css
+✅ ../assets/logo.png
+✅ ../demos/other/
+❌ /assets/site.css
+❌ /js/app.js
+```
+
+每个条目用一个目录 + 目录内 `index.html`，用目录 URL 访问（`./demos/argus-waveform-zoom/`）。这样相对路径的基准永远是目录本身，与站点挂在哪一层无关。
+
+<Ok title="本地验证子路径">
+  把仓库放进 `serve/vis-lab/`，在 `serve/` 下执行 `python3 -m http.server`，访问
+  `http://localhost:8000/vis-lab/` —— 这就是线上形态。别用 `file://` 验证部署。
+</Ok>
+
+用 Vite 构建时，`base: './'` 已经把这件事在编译期解决了：产物里所有资源引用都是相对路径。构建脚本还会再扫一遍产物
+（`npm run check:paths`），把任何以 `/` 开头或指向外部域名的资源引用判红。
+
+<h2 id="s3">3. 三种内容的真实待遇</h2>
+
+Pages 是静态文件服务器，不是网盘，也不是 PPT 播放器。
+
+| 内容          | 能否直接放      | 关键动作                                                      |
+| ------------- | --------------- | ------------------------------------------------------------- |
+| HTML 演示     | ✅ 一等公民     | 由 Vite 构建，依赖走 npm 打进产物                             |
+| `.pptx`       | ❌ 只会触发下载 | 转成 HTML 幻灯片（本站的 deck 引擎）或导出 PDF 用浏览器查看器 |
+| Markdown 教程 | ✅ 构建期编译   | 用 MDX 写，构建时变成 HTML，产物里没有 Markdown 运行时        |
+
+原始 `.pptx` 可以留在仓库里存档，但线上交付物应该是 HTML 或 PDF。本站的幻灯片还有个额外好处：`dist/single/`
+里为每个条目产出一份**完全自包含**的 HTML，整个文件拷到没网的电脑上，双击照样能演讲。
+
+<h2 id="s4">4. 发布源怎么选</h2>
+
+<h3>方案 A · 分支模式（适合零构建的纯静态仓库）</h3>
+
+Settings → Pages → Build and deployment → **Deploy from a branch** → `main / (root)`。不需要写 workflow，`git push` 即上线。
+
+<Warn title="两个阴险的坑">
+  ① 用 `GITHUB_TOKEN` 推送的提交不会触发分支模式的 Pages 构建，站点会静默停在旧版本；②
+  分支模式默认跑一次冻结版 Jekyll，任何以 `_` 开头的目录会被吞掉 —— 放一个空的 `.nojekyll`
+  文件可禁用。另外禁用仓库的 Actions 会连分支模式一起断掉，因为发布本身也走 Actions 流水线。
+</Warn>
+
+<h3>方案 B · GitHub Actions（本站用这个）</h3>
+
+本站有构建步骤（TypeScript → Vite → `dist/`），所以必须用 **GitHub Actions** 作为发布源：
+`npm ci` → `npm run build:all` → 上传 `dist/` → `deploy-pages`。
+
+<Note title="为什么不能再用分支模式">
+  产物在 `dist/`，而分支模式只能发布仓库里的某个目录的**现有文件**。如果你把 `dist/`
+  提交进仓库，等于每个 commit 都带一份压缩后的构建结果，diff 全是噪音、冲突不断。让 Actions
+  在流水线里现构建才是正解。
+</Note>
+
+工作流必须声明 `pages: write` 与 `id-token: write`，缺了会在部署阶段报权限错；且只对默认分支部署，PR 只跑构建不部署。自定义工作流不受「每小时 10 次构建」限制，也不需要 `.nojekyll` —— 但本仓库仍然带着它（放 `public/`），万一哪天切回分支模式不至于被 Jekyll 咬。
+
+<h2 id="s5">5. 目录结构</h2>
+
+```text
+vislab/
+├── index.html                  # 首页入口壳（3 行，交给 src/site）
+├── src/
+│   ├── site/                   # 首页：卡片墙、搜索、标签筛选
+│   ├── shared/                 # 跨条目复用：deck 引擎、文档版式、UI 小组件
+│   ├── content/<slug>/         # 每个条目一个目录
+│   │   ├── meta.json           # ★ 唯一真源：标题 / 描述 / 标签 / 日期
+│   │   ├── main.tsx            # 入口
+│   │   ├── index.mdx           # 正文（教程类）
+│   │   └── preview.png         # 缩略图
+│   └── styles/                 # 设计令牌与全局样式
+├── scripts/                    # gen-shells / gen-index / build-single / 各类体检
+├── public/                     # 原样拷贝到 dist 的静态文件（.nojekyll 等）
+├── demos/<slug>/index.html     # 构建入口壳，由 scripts/gen-shells.mjs 生成
+├── tutorials/<slug>/index.html # 同上
+└── dist/                       # 构建产物（已 gitignore）
+```
+
+新增条目：建 `src/content/<slug>/` → 写 `meta.json` → 写 `main.tsx` → `npm run gen`。索引脚本会自动把它收进首页卡片墙，不用手改链接列表。
+
+<h2 id="s6">6. 配额与用途红线</h2>
+
+| 项目       | 官方口径                                       |
+| ---------- | ---------------------------------------------- |
+| 源仓库     | 建议 ≤ 1 GB                                    |
+| 发布后站点 | ≤ 1 GB                                         |
+| 带宽       | 软限 100 GB / 月，超限可能触发 429             |
+| 构建频率   | 软限 10 次 / 小时；自定义 Actions 工作流不适用 |
+| 单次部署   | 超过 10 分钟超时                               |
+
+纯 HTML 演示站几乎碰不到上限，但几段录屏就能把 1 GB 吃干净，视频建议外链对象存储。
+
+<Warn title="可见性与用途">
+  GitHub Free 要求仓库必须 public；即使升级到 Pro/Team
+  用私有仓库，**发布出来的站点依然全网公开可访问**。别在教程里夹带 token 或内部资料。官方明确禁止把
+  Pages 当免费主机经营电商、商业 SaaS 或促成交易，也不应用于处理密码、信用卡等敏感信息。
+</Warn>
+
+<h2 id="s7">7. 最短上线路径</h2>
+
+```bash
+git init
+git add -A && git commit -m "init vislab"
+git remote add origin https://github.com/<user>/vis-lab.git
+git push -u origin main
+# Settings → Pages → Source 选 GitHub Actions
+# 一分钟后访问 https://<user>.github.io/vis-lab/
+```
+
+自定义域名只要丢一个内容为域名的 `CNAME` 文件进发布根目录（即 `public/CNAME`），并在 DNS 侧配好解析即可。参考仓库里的 `CNAME.example`。

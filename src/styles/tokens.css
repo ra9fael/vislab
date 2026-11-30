@@ -1,0 +1,66 @@
+/* 设计令牌：所有颜色 / 圆角 / 阴影的唯一出处。
+   改主题只动这个文件，不要在组件里写死色值。 */
+:root {
+  /* 底色与层次 */
+  --bg: #f6f8fc;
+  --bg-radial: radial-gradient(1100px 600px at 50% -8%, #fff 0%, var(--bg) 72%);
+  --card: #fff;
+  --line: #e5eaf2;
+  --line-strong: #c9d9ef;
+  --divide: #f0f3f8;
+
+  /* 文字
+     四个层级全部满足 WCAG AA（4.5:1），对比度值由 scripts/oneoff/contrast.mjs 算过。
+     旧版 #a8b2c1 的日期/计数只有 2.14:1，实际是读不清的。 */
+  --text: #1c2430;
+  --text-soft: #55606f;
+  --text-body: #5c6779;
+  --muted: #6b7789;
+  --faint: #6b7789;
+  --tag-text: #5f6b80;
+  --code-text: #41506a;
+
+  /* 主题色
+     --accent 只用于大面积装饰与边框；小字号文字用 --accent-ink（5.69:1）；
+     选中态 chip 的底色用 --accent-on（白字 4.88:1），都不低于 AA。 */
+  --accent: #2f7de1;
+  --accent-strong: #1b4fa8;
+  --accent-light: #4b93ec;
+  --accent-ink: #2264c4;
+  --accent-on: #2470d0;
+  --accent-soft: #eaf2ff;
+  --accent-border: #a9c6f2;
+  --accent-ring: rgba(47, 125, 225, 0.12);
+
+  /* 面 */
+  --surface-subtle: #eef2f8;
+  --surface-tag: #f1f4f9;
+  --thumb-a: #eef3fb;
+  --thumb-b: #e2ebf8;
+
+  /* 形状 */
+  --radius-sm: 5px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+
+  /* 阴影 */
+  --shadow-card: 0 2px 10px rgba(28, 42, 68, 0.04);
+  --shadow-card-hover: 0 14px 32px rgba(28, 42, 68, 0.11);
+  --shadow-mark: 0 3px 10px rgba(47, 125, 225, 0.3);
+
+  /* 排版 */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --line-height: 1.65;
+
+  /* 布局 */
+  --wrap-max: 1080px;
+  --wrap-pad: 24px;
+  --top-h: 62px;
+
+  /* 动效 */
+  --dur-fast: 0.15s;
+  --dur-base: 0.2s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

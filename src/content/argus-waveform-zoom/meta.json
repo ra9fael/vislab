@@ -6,6 +6,6 @@
   "tags": ["Canvas", "交互", "可视化", "逻辑分析仪"],
   "date": "2026-11-12",
   "preview": "preview.png",
-  "entry": "index.html",
-  "featured": true
+  "featured": true,
+  "renderer": "static"
 }
