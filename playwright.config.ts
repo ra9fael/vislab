@@ -25,7 +25,7 @@ export default defineConfig({
     {
       name: 'subpath',
       use: { ...devices['Desktop Chrome'] },
-      testMatch: /(site|deck)\.spec\.ts/,
+      testMatch: /(site|deck|argus)\.spec\.ts/,
     },
     {
       name: 'mobile',

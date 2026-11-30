@@ -1,0 +1,345 @@
+/* Argus 交互演示稿：窗口 chrome + 波形画布。所有规则都收在 .argus-page 下，避免污染全站。 */
+
+.argus-page {
+  --argus-bg: #eef1f6;
+  --argus-card: #fff;
+  --argus-line: #e6eaf0;
+  --argus-text: #1c2430;
+  --argus-muted: #8a94a3;
+  --argus-muted2: #aab3c0;
+  --argus-accent: #2f7de1;
+  --argus-chip: #f4f6f9;
+  --argus-shadow: 0 18px 48px rgba(28, 42, 68, 0.1), 0 2px 8px rgba(28, 42, 68, 0.05);
+
+  min-height: 100vh;
+  padding: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(1200px 700px at 50% -10%, #f8fafc 0%, var(--argus-bg) 70%);
+  color: var(--argus-text);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.argus-page .window {
+  width: min(1280px, 100%);
+  background: var(--argus-card);
+  border: 1px solid #dfe5ed;
+  border-radius: 12px;
+  box-shadow: var(--argus-shadow);
+  overflow: hidden;
+  transition: width 0.28s ease;
+}
+
+.argus-page .window.maximized {
+  width: 100%;
+}
+
+/* ---------- 顶栏 ---------- */
+.argus-page .titlebar {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 16px 0 18px;
+  border-bottom: 1px solid var(--argus-line);
+  background: linear-gradient(180deg, #fff 0%, #fbfcfe 100%);
+}
+
+.argus-page .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  user-select: none;
+}
+
+.argus-page .brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #2f7de1, #1b4fa8);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(47, 125, 225, 0.32);
+}
+
+.argus-page .brand-name {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+}
+
+.argus-page .ranges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--argus-chip);
+  padding: 4px;
+  border-radius: 9px;
+  margin-left: 6px;
+}
+
+.argus-page .range-btn {
+  border: 0;
+  background: transparent;
+  color: #5b6676;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.16s;
+  white-space: nowrap;
+}
+
+.argus-page .range-btn:hover {
+  color: var(--argus-text);
+  background: #fff;
+}
+
+.argus-page .range-btn.active {
+  background: #fff;
+  color: var(--argus-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(30, 50, 80, 0.1);
+}
+
+.argus-page .ranges.is-custom::after {
+  content: '自定义';
+  font-size: 11px;
+  color: #b07b35;
+  padding: 0 8px 0 4px;
+  white-space: nowrap;
+}
+
+.argus-page .spacer {
+  flex: 1;
+}
+
+.argus-page .run-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #d9e0ea;
+  background: #fff;
+  color: #33404f;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 8px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+
+.argus-page .run-btn:hover {
+  border-color: #b8c8e0;
+  background: #f7faff;
+  color: var(--argus-accent);
+}
+
+.argus-page .icon-btn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #7a8697;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+
+.argus-page .icon-btn:hover {
+  background: #eef2f8;
+  color: #33404f;
+}
+
+.argus-page .icon-btn.on {
+  background: #e7f0ff;
+  color: var(--argus-accent);
+}
+
+.argus-page .win-dots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+/* ---------- 主体 ---------- */
+.argus-page .body {
+  display: flex;
+  min-height: 630px;
+}
+
+.argus-page .rail {
+  width: 56px;
+  flex: none;
+  border-right: 1px solid var(--argus-line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 0;
+  background: #fcfdff;
+}
+
+.argus-page .rail .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.argus-page .rail .icon-btn.active {
+  background: #e8f1ff;
+  color: var(--argus-accent);
+}
+
+.argus-page .rail-sep {
+  width: 22px;
+  height: 1px;
+  background: var(--argus-line);
+  margin: 6px 0;
+}
+
+.argus-page .metrics {
+  width: 126px;
+  flex: none;
+  border-right: 1px solid var(--argus-line);
+  padding: 22px 14px 0 16px;
+  background: #fff;
+}
+
+.argus-page .metric {
+  margin-bottom: 20px;
+}
+
+.argus-page .metric-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #5b6676;
+  margin-bottom: 5px;
+}
+
+.argus-page .dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.argus-page .metric-val {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+
+.argus-page .metric-sub {
+  font-size: 11px;
+  color: var(--argus-muted2);
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+.argus-page .plot-wrap {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 14px 0 8px;
+}
+
+.argus-page .argus-canvas {
+  display: block;
+  width: 100%;
+  height: 630px;
+  cursor: crosshair;
+}
+
+.argus-page .argus-canvas.grabbing {
+  cursor: grabbing;
+}
+
+.argus-page .argus-canvas.on-panbar {
+  cursor: ew-resize;
+}
+
+/* ---------- 底部状态 ---------- */
+.argus-page .statusbar {
+  border-top: 1px solid var(--argus-line);
+  background: #fbfcfe;
+  padding: 11px 18px 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.argus-page .stat {
+  font-size: 12px;
+  color: #5b6676;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.argus-page .stat b {
+  color: var(--argus-text);
+  font-weight: 650;
+}
+
+.argus-page .stat .k {
+  color: var(--argus-muted2);
+  margin-right: 5px;
+}
+
+.argus-page .stat-sep {
+  width: 1px;
+  height: 14px;
+  background: #dfe5ed;
+}
+
+.argus-page .hint {
+  font-size: 11.5px;
+  color: var(--argus-muted);
+  line-height: 1.7;
+  width: 100%;
+}
+
+.argus-page .hint kbd {
+  display: inline-block;
+  background: #fff;
+  border: 1px solid #dfe5ed;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  margin: 0 2px;
+  font: inherit;
+  font-size: 11px;
+  color: #4b5769;
+}
+
+.argus-page .folded {
+  padding: 36px;
+  text-align: center;
+  color: var(--argus-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .argus-page {
+    padding: 10px;
+  }
+
+  .argus-page .metrics {
+    display: none;
+  }
+
+  .argus-page .titlebar {
+    gap: 10px;
+  }
+}

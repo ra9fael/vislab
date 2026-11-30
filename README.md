@@ -139,14 +139,14 @@ vislab/
 
 ## 迁移状态
 
-从「AI 直接生成的大块 HTML」迁到 React + Vite + TypeScript，采用 strangler 模式：**每个 commit 站点都是可用的**，未迁移的条目先留在 `public/` 下原样提供。
+从「AI 直接生成的大块 HTML」迁到 React + Vite + TypeScript，采用 strangler 模式：**每个 commit 站点都是可用的**，未迁移的条目先留在 `public/` 下原样提供。现在所有条目都已迁完，`public/` 只放 `.nojekyll` 与生成的 `demos.json`。
 
-| 条目                               | 状态                                                                                                |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `tutorials/github-pages-deploy`    | ✅ 已迁移（React + MDX）                                                                            |
-| `demos/html-slides-101`            | ✅ 已迁移（React + MDX，shared deck 引擎，`fluid` 版式）                                            |
-| `tutorials/winget-pkgs-contribute` | ✅ 已迁移（React + 双语 MDX，33 页共享 deck 引擎，中英文按需加载）                                  |
-| `demos/argus-waveform-zoom`        | ⏳ 静态过渡（`renderer: "static"`），React 化时按 `src/content/argus-waveform-zoom/NOTES.md` 保行为 |
+| 条目                               | 状态                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ |
+| `tutorials/github-pages-deploy`    | ✅ 已迁移（React + MDX）                                                                   |
+| `demos/html-slides-101`            | ✅ 已迁移（React + MDX，shared deck 引擎，`fluid` 版式）                                   |
+| `tutorials/winget-pkgs-contribute` | ✅ 已迁移（React + 双语 MDX，33 页共享 deck 引擎，中英文按需加载）                         |
+| `demos/argus-waveform-zoom`        | ✅ 已迁移（React 外壳 + Canvas 引擎，交互行为逐条保留；uPlot 评估结论见条目内 `NOTES.md`） |
 
 基线快照：git tag `v0-vanilla`。
 

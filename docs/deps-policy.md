@@ -45,3 +45,6 @@
 3. **校验类库不进浏览器**。`zod` 完整 schema 约 91 KB gzip，只在构建期做 `meta.json` 校验。
 4. **演示引擎不引库**。见 `docs/architecture.md` 里对 reveal.js / Slidev 的评估：这个 deck 需要的
    分组目录、步骤概览墙、双语切换、MPA 分包，恰好是两个库都不管的部分，引进来是打架不是省事。
+5. **图表同理，看「省掉的是哪一层」**。Argus 页做过 uPlot spike：性能与 band 能力都够，但它只省
+   坐标轴/网格，平移条、总览定位、Zoom Stack、双游标仍要自写，还会变成 5 个同步实例。结论与
+   数据都在 `src/content/argus-waveform-zoom/NOTES.md`。
