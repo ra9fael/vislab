@@ -1,0 +1,71 @@
+/* 提示块：warn / ok / note 三种语气，颜色从设计令牌派生。 */
+
+.callout {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--muted);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 16px 0;
+  font-size: 13.5px;
+  color: var(--text-soft);
+  background: #fff;
+}
+
+.callout-body {
+  flex: 1;
+}
+
+.callout-body b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+
+.callout-body > :first-child {
+  margin-top: 0;
+}
+
+.callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+.callout-icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.callout-warn {
+  background: #fff8ec;
+  border-color: #f0dcb8;
+  border-left-color: #e5a13c;
+  color: #6b573a;
+}
+
+.callout-warn .callout-icon {
+  color: #c9822a;
+}
+
+.callout-ok {
+  background: #edf8f2;
+  border-color: #c9e9d8;
+  border-left-color: #32b87b;
+  color: #2f6149;
+}
+
+.callout-ok .callout-icon {
+  color: #2a9d68;
+}
+
+.callout-note {
+  background: var(--accent-soft);
+  border-color: #cfe0f7;
+  border-left-color: var(--accent);
+  color: #34506e;
+}
+
+.callout-note .callout-icon {
+  color: var(--accent);
+}
