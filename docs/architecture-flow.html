@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vis Lab 构建流程 · 架构图</title>
+    <style>
+      :root {
+        --bg: #f6f8fc;
+        --bg-radial: radial-gradient(1100px 600px at 50% -8%, #fff 0%, var(--bg) 72%);
+        --paper: #fff;
+        --ink: #1c2430;
+        --soft: #55606f;
+        --body: #5c6779;
+        --muted: #6b7789;
+        --line: #e5eaf2;
+        --line-strong: #c9d9ef;
+
+        --flow: #2f7de1;
+        --flow-ink: #2264c4;
+        --flow-soft: #eaf2ff;
+        --flow-border: #a9c6f2;
+
+        --own: #b45309;
+        --own-ink: #92400e;
+        --own-soft: #fdf4e7;
+        --own-border: #f0d9b5;
+
+        --shared: #0f766e;
+        --shared-ink: #0b5d56;
+        --shared-soft: #e8f6f3;
+        --shared-border: #bfe3dd;
+
+        --cmd: #1e2634;
+        --cmd-line: #2b3550;
+        --cmd-fg: #dce6f5;
+        --cmd-dim: #9fb0c8;
+
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --sans:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+          sans-serif;
+        --radius: 14px;
+        --shadow: 0 1px 2px rgba(28, 42, 68, 0.04), 0 10px 30px rgba(28, 42, 68, 0.05);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        color-scheme: light;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg-radial);
+        color: var(--ink);
+        font-family: var(--sans);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: 0.92em;
+        background: #eef2f8;
+        color: var(--flow-ink);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 64px 24px 100px;
+      }
+
+      /* ---------- 页头 ---------- */
+      .kicker {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--flow-ink);
+        margin: 0 0 14px;
+      }
+
+      h1 {
+        font-size: clamp(28px, 4.2vw, 46px);
+        line-height: 1.14;
+        letter-spacing: -0.025em;
+        margin: 0 0 16px;
+        max-width: 22ch;
+        text-wrap: balance;
+      }
+
+      h1 code {
+        font-size: 0.86em;
+        background: var(--flow-soft);
+        border: 1px solid var(--flow-border);
+        color: var(--flow-ink);
+        padding: 2px 9px;
+        border-radius: 9px;
+        vertical-align: 2px;
+      }
+
+      .lead {
+        margin: 0;
+        max-width: 64ch;
+        font-size: 16px;
+        line-height: 1.75;
+        color: var(--body);
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+        margin-top: 26px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .sw {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        flex: 0 0 auto;
+      }
+
+      .sw.own {
+        background: var(--own-soft);
+        border: 1px solid var(--own-border);
+      }
+
+      .sw.gen {
+        background: var(--flow-soft);
+        border: 1px solid var(--flow-border);
+      }
+
+      .sw.cmd {
+        background: var(--cmd);
+      }
+
+      .sw.shared {
+        background: var(--shared-soft);
+        border: 1px solid var(--shared-border);
+      }
+
+      /* ---------- 视图切换 ---------- */
+      .switch {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        margin: 34px 0 30px;
+        background: #eef2f8;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+
+      .switch button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--muted);
+        padding: 8px 16px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease;
+      }
+
+      .switch button:hover {
+        color: var(--ink);
+      }
+
+      .switch button[aria-pressed='true'] {
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: var(--shadow);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--flow);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+
+      /* ---------- 流程图 ---------- */
+      .pipeline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 64px;
+      }
+
+      .stage {
+        position: relative;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 22px 22px 24px;
+        box-shadow: var(--shadow);
+      }
+
+      .stage:not(:first-child)::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -64px;
+        width: 2px;
+        height: 55px;
+        transform: translateX(-50%);
+        background: linear-gradient(var(--flow-border), var(--flow));
+      }
+
+      .stage:not(:first-child)::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -9px;
+        transform: translateX(-50%);
+        border-left: 7px solid transparent;
+        border-right: 7px solid transparent;
+        border-top: 9px solid var(--flow);
+      }
+
+      .stage.is-gen {
+        border-left: 3px dashed var(--flow-border);
+      }
+
+      .stage-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .num {
+        flex: 0 0 auto;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--flow-ink);
+        background: var(--flow-soft);
+        border: 1px solid var(--flow-border);
+        border-radius: 8px;
+        padding: 7px 8px;
+      }
+
+      .stage-head h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+        letter-spacing: -0.01em;
+      }
+
+      .stage-head p {
+        margin: 0;
+        max-width: 72ch;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .tag {
+        display: inline-block;
+        margin-left: 6px;
+        vertical-align: 2px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        padding: 2px 7px;
+        border-radius: 99px;
+      }
+
+      .tag.own {
+        color: var(--own-ink);
+        background: var(--own-soft);
+        border: 1px solid var(--own-border);
+      }
+
+      .tag.gen {
+        color: var(--flow-ink);
+        background: var(--flow-soft);
+        border: 1px solid var(--flow-border);
+      }
+
+      /* 三种内容形态 */
+      .forms {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .form {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 14px;
+        border: 1px solid var(--own-border);
+        border-radius: 10px;
+        background: var(--own-soft);
+        min-width: 0;
+      }
+
+      .form-kind {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--own-ink);
+        margin-bottom: 2px;
+      }
+
+      .form code {
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid rgba(180, 83, 9, 0.12);
+        color: #5b4a2e;
+        font-size: 11.5px;
+        padding: 2px 6px;
+      }
+
+      .form small {
+        margin-top: 4px;
+        font-size: 11.5px;
+        line-height: 1.5;
+        color: #8a6d3b;
+      }
+
+      /* 节点 chips */
+      .chips {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+        gap: 10px;
+      }
+
+      .chip {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 11px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fbfcfe;
+        min-width: 0;
+      }
+
+      .chip code {
+        font-size: 11.5px;
+        align-self: flex-start;
+        background: transparent;
+        padding: 0;
+        color: var(--flow-ink);
+      }
+
+      .chip small {
+        font-size: 11.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .chip.gen {
+        border-color: var(--flow-border);
+        background: var(--flow-soft);
+      }
+
+      .chip.shared {
+        border-color: var(--shared-border);
+        background: var(--shared-soft);
+      }
+
+      .chip.shared code {
+        color: var(--shared);
+      }
+
+      .chip.shared small {
+        color: var(--shared-ink);
+      }
+
+      .chip.is-cmd {
+        background: var(--cmd);
+        border-color: var(--cmd-line);
+      }
+
+      .chip.is-cmd code {
+        color: var(--cmd-fg);
+      }
+
+      .chip.is-cmd small {
+        color: var(--cmd-dim);
+      }
+
+      /* 产物路径 */
+      .paths {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 10px;
+      }
+
+      .path {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 8px 10px;
+        padding: 11px 12px;
+        border: 1px solid var(--flow-border);
+        border-radius: 10px;
+        background: var(--flow-soft);
+        align-items: start;
+      }
+
+      .path .mark {
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--flow-ink);
+        background: #fff;
+        border: 1px solid var(--flow-border);
+        border-radius: 5px;
+        padding: 1px 5px;
+        white-space: nowrap;
+        margin-top: 2px;
+      }
+
+      .path .mark.ignored {
+        color: var(--muted);
+        border-color: var(--line-strong);
+      }
+
+      .path code {
+        grid-column: 2;
+        font-size: 11.5px;
+        background: transparent;
+        padding: 0;
+        color: var(--flow-ink);
+        align-self: center;
+      }
+
+      .path small {
+        grid-column: 2;
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: var(--body);
+      }
+
+      /* 部署步骤 */
+      .steps {
+        list-style: none;
+        counter-reset: s;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 9px;
+      }
+
+      .steps li {
+        position: relative;
+        padding-left: 32px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--body);
+      }
+
+      .steps li::before {
+        counter-increment: s;
+        content: counter(s);
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 21px;
+        height: 21px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--flow-ink);
+        background: var(--flow-soft);
+        border: 1px solid var(--flow-border);
+      }
+
+      .live {
+        margin-top: 14px;
+        font-family: var(--mono);
+        font-size: 12.5px;
+        padding: 11px 13px;
+        border-radius: 9px;
+        background: var(--cmd);
+        color: #9fe6d8;
+        overflow-wrap: anywhere;
+      }
+
+      .live b {
+        color: #e8ecf5;
+        font-weight: 600;
+      }
+
+      /* 约束条 */
+      .rules {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+        margin-top: 30px;
+      }
+
+      .rule {
+        padding: 13px 15px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--paper);
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: var(--body);
+      }
+
+      .rule b {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--ink);
+        font-size: 12.5px;
+      }
+
+      .callout {
+        margin-top: 26px;
+        padding: 14px 16px;
+        border-left: 3px solid var(--own);
+        border-radius: 0 10px 10px 0;
+        background: var(--own-soft);
+        font-size: 13px;
+        line-height: 1.6;
+        color: #6b5220;
+      }
+
+      .callout b {
+        color: var(--own-ink);
+      }
+
+      /* ---------- 共享 / 差异矩阵 ---------- */
+      .matrix-intro {
+        margin: 0 0 18px;
+        max-width: 62ch;
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--body);
+      }
+
+      .matrix-scroll {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--paper);
+        box-shadow: var(--shadow);
+      }
+
+      table {
+        width: 100%;
+        min-width: 760px;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      thead th {
+        text-align: left;
+        padding: 12px 16px;
+        background: #f2f5fa;
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+        letter-spacing: 0.03em;
+        color: var(--soft);
+      }
+
+      thead th.shared {
+        color: var(--shared-ink);
+      }
+
+      thead th.own {
+        color: var(--own-ink);
+      }
+
+      tbody th,
+      tbody td {
+        text-align: left;
+        vertical-align: top;
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--line);
+        line-height: 1.55;
+      }
+
+      tbody tr:last-child th,
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      tbody th {
+        width: 150px;
+        font-weight: 600;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      tbody td {
+        color: var(--body);
+      }
+
+      tbody td.shared {
+        color: var(--shared-ink);
+        background: rgba(232, 246, 243, 0.45);
+      }
+
+      tbody td.own {
+        color: #7c3f0a;
+        background: rgba(253, 244, 231, 0.5);
+      }
+
+      tbody td code {
+        background: rgba(255, 255, 255, 0.7);
+      }
+
+      /* ---------- 页脚 ---------- */
+      footer {
+        margin-top: 48px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+        line-height: 1.9;
+        color: var(--muted);
+      }
+
+      footer code {
+        font-size: 11.5px;
+      }
+
+      /* ---------- 窄屏 ---------- */
+      @media (max-width: 720px) {
+        .wrap {
+          padding: 40px 16px 72px;
+        }
+
+        .forms {
+          grid-template-columns: 1fr;
+        }
+
+        .pipeline {
+          gap: 50px;
+        }
+
+        .stage {
+          padding: 18px 16px;
+        }
+
+        .stage:not(:first-child)::before {
+          top: -50px;
+          height: 41px;
+        }
+
+        .stage-head {
+          gap: 10px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <p class="kicker">VISLAB · ARCHITECTURE</p>
+        <h1>从 <code>meta.json</code> 到线上 URL</h1>
+        <p class="lead">
+          每条内容只有一个来源：<code>src/content/&lt;slug&gt;/meta.json</code>。脚本把它展开成入口壳与索引，
+          构建期再分出多页站点和逐条单文件，最后整份交给 GitHub
+          Pages。蓝色虚线区是自动生成、不要手改的部分。
+        </p>
+        <div class="legend" aria-label="图例">
+          <span><i class="sw own"></i>每条内容手写</span>
+          <span><i class="sw gen"></i>生成物 / 产物</span>
+          <span><i class="sw cmd"></i>构建命令</span>
+          <span><i class="sw shared"></i>全站共享机制</span>
+        </div>
+      </header>
+
+      <div class="switch" role="group" aria-label="视图切换">
+        <button id="tab-flow" type="button" aria-pressed="true">构建流程</button>
+        <button id="tab-matrix" type="button" aria-pressed="false">共享与差异</button>
+      </div>
+
+      <section id="view-flow" aria-label="构建流程图">
+        <ol class="pipeline">
+          <!-- 01 内容源 -->
+          <li class="stage">
+            <div class="stage-head">
+              <span class="num">01</span>
+              <div>
+                <h2>内容源 <span class="tag own">每条内容</span></h2>
+                <p>
+                  一个目录就是一条内容。<code>meta.json</code> 决定 URL、分组与元数据，
+                  <code>main.tsx</code> 决定用哪套壳。
+                </p>
+              </div>
+            </div>
+            <div class="forms">
+              <article class="form">
+                <span class="form-kind">教程</span>
+                <code>meta.json</code>
+                <code>main.tsx</code>
+                <code>index.mdx</code>
+                <small>DocLayout + MDX 正文</small>
+              </article>
+              <article class="form">
+                <span class="form-kind">幻灯片</span>
+                <code>meta.json</code>
+                <code>main.tsx</code>
+                <code>slides/*.mdx</code>
+                <small>Deck 引擎 + collectSlides</small>
+              </article>
+              <article class="form">
+                <span class="form-kind">交互演示</span>
+                <code>meta.json</code>
+                <code>main.tsx</code>
+                <code>engine.ts</code>
+                <small>自绘 React / Canvas</small>
+              </article>
+            </div>
+          </li>
+
+          <!-- 02 发现与生成 -->
+          <li class="stage is-gen">
+            <div class="stage-head">
+              <span class="num">02</span>
+              <div>
+                <h2>发现与生成 <span class="tag gen">自动生成</span></h2>
+                <p>
+                  <code>entries.mjs</code> 是唯一的发现逻辑，被四处共用；zod
+                  只在构建期校验，不进浏览器包。
+                </p>
+              </div>
+            </div>
+            <ul class="chips">
+              <li class="chip gen">
+                <code>scripts/lib/entries.mjs</code>
+                <small>扫描所有 meta.json，推导 dir 与公开 URL</small>
+              </li>
+              <li class="chip gen">
+                <code>build/validate-content.ts</code>
+                <small>zod：字段 / slug 撞车 / 缩略图存在</small>
+              </li>
+              <li class="chip gen">
+                <code>gen-shells.mjs</code>
+                <small>→ demos|tutorials/&lt;slug&gt;/index.html</small>
+              </li>
+              <li class="chip gen">
+                <code>gen-index.mjs</code>
+                <small>→ public/demos.json（给外部消费者）</small>
+              </li>
+              <li class="chip shared">
+                <code>src/site/registry.ts</code>
+                <small>import.meta.glob 直接读 meta，首页卡片墙自动收录</small>
+              </li>
+            </ul>
+          </li>
+
+          <!-- 03 构建 -->
+          <li class="stage is-gen">
+            <div class="stage-head">
+              <span class="num">03</span>
+              <div>
+                <h2>构建 <span class="tag gen">npm run build:all</span></h2>
+                <p>先 <code>vite build</code> 出多页站点，再逐条产出单文件；顺序不能反。</p>
+              </div>
+            </div>
+            <ul class="chips">
+              <li class="chip is-cmd">
+                <code>tsc --noEmit</code>
+                <small>类型检查，任何内容都先过这一关</small>
+              </li>
+              <li class="chip is-cmd">
+                <code>vite build</code>
+                <small>MPA · base:'./' → dist/</small>
+              </li>
+              <li class="chip is-cmd">
+                <code>build-single.mjs</code>
+                <small>每条跑一次 vite.single → dist/single/</small>
+              </li>
+              <li class="chip is-cmd">
+                <code>shiki（构建期）</code>
+                <small>高亮写进 HTML，产物里没有高亮运行时</small>
+              </li>
+              <li class="chip is-cmd">
+                <code>check:paths / check:bundle</code>
+                <small>相对路径 / 外部请求 / 体积预算</small>
+              </li>
+            </ul>
+          </li>
+
+          <!-- 04 产物 -->
+          <li class="stage is-gen">
+            <div class="stage-head">
+              <span class="num">04</span>
+              <div>
+                <h2>产物 <span class="tag gen">dist/</span></h2>
+                <p>多页站点与单文件版并存；单文件可以直接拷走，离线双击就能用。</p>
+              </div>
+            </div>
+            <ul class="paths">
+              <li class="path">
+                <span class="mark ignored">构建</span>
+                <code>dist/index.html</code>
+                <small>首页：卡片墙 / 搜索 / 标签筛选</small>
+              </li>
+              <li class="path">
+                <span class="mark ignored">构建</span>
+                <code>dist/demos/&lt;slug&gt;/</code>
+                <small>每条独立 chunk，互不加载</small>
+              </li>
+              <li class="path">
+                <span class="mark ignored">构建</span>
+                <code>dist/tutorials/&lt;slug&gt;/</code>
+                <small>同上，教程类</small>
+              </li>
+              <li class="path">
+                <span class="mark">单文件</span>
+                <code>dist/single/.../index.html</code>
+                <small>CSS/JS 全内联，file:// 可开</small>
+              </li>
+              <li class="path">
+                <span class="mark">随仓库</span>
+                <code>public/.nojekyll</code>
+                <small>防止下划线目录被 Jekyll 吃掉</small>
+              </li>
+            </ul>
+          </li>
+
+          <!-- 05 部署 -->
+          <li class="stage">
+            <div class="stage-head">
+              <span class="num">05</span>
+              <div>
+                <h2>部署 <span class="tag gen">GitHub Actions</span></h2>
+                <p>Pages 的 Source 选 “GitHub Actions”；push 到 main 即发布。</p>
+              </div>
+            </div>
+            <ol class="steps">
+              <li><code>git push origin main</code></li>
+              <li>Actions：<code>npm ci</code> → <code>typecheck</code> + <code>test</code></li>
+              <li><code>npm run build:all</code> → 产物体检</li>
+              <li><code>upload-pages-artifact(dist/)</code> → <code>deploy-pages</code></li>
+            </ol>
+            <div class="live"><b>上线地址</b>　https://&lt;user&gt;.github.io/&lt;repo&gt;/</div>
+          </li>
+        </ol>
+
+        <div class="rules">
+          <p class="rule">
+            <b>相对路径铁律</b>
+            <code>base: './'</code>，产物里没有以 <code>/</code> 开头的引用；挂在子路径也不会 404。
+          </p>
+          <p class="rule">
+            <b>零 vendor / 零外链</b>
+            依赖只走 npm，构建时打进产物；断网或被墙时页面照常打开。
+          </p>
+          <p class="rule">
+            <b>单文件是附带产物</b>
+            每条 React 条目自动得到一份自包含 HTML，随整站一起发布。
+          </p>
+        </div>
+
+        <aside class="callout">
+          <b>构建顺序不能反：</b>
+          <code>npm run build:all</code> = <code>build</code> → <code>build:single</code>。 单独跑
+          <code>vite build</code> 会清空 <code>dist/</code>，把已有的
+          <code>dist/single</code> 一并清掉。
+        </aside>
+      </section>
+
+      <section id="view-matrix" aria-label="共享与差异对照" hidden>
+        <p class="matrix-intro">
+          同一套工程管线 + 一层很薄的共享机制，每条内容只拥有自己的数据、视觉和逻辑。
+          想换风格，改右列即可，不必动左列。
+        </p>
+        <div class="matrix-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">关注点</th>
+                <th scope="col" class="shared">共享 · 所有条目</th>
+                <th scope="col" class="own">每条内容 · 自己决定</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">构建管线</th>
+                <td class="shared">entries.mjs 统一发现；zod 构建期校验；gen 脚本</td>
+                <td class="own">目录名、meta.json、入口文件</td>
+              </tr>
+              <tr>
+                <th scope="row">设计令牌</th>
+                <td class="shared"><code>tokens.css</code>：颜色、圆角、阴影、字体、动效</td>
+                <td class="own">在自己的作用域里覆盖 <code>--*</code> 变量</td>
+              </tr>
+              <tr>
+                <th scope="row">基础样式</th>
+                <td class="shared"><code>base.css</code>：reset、focus、reduced-motion</td>
+                <td class="own">
+                  <code>slides.css</code> / <code>argus.css</code> / 教程自己的覆盖
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">教程骨架</th>
+                <td class="shared">
+                  <code>DocLayout</code>（面包屑/标题/导语/目录）+ <code>Callout</code>
+                </td>
+                <td class="own">MDX 正文；也可以完全不用这个壳</td>
+              </tr>
+              <tr>
+                <th scope="row">幻灯片</th>
+                <td class="shared">Deck 引擎：翻页、转场、手势、快捷键、浮层、进度、全屏</td>
+                <td class="own">
+                  <code>features</code> / <code>scaleMode</code> / <code>skin</code> /
+                  <code>data-deck</code> 主题
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">代码高亮</th>
+                <td class="shared">shiki 构建期高亮 + <code>CodeBlock</code>，产物无运行时</td>
+                <td class="own">代码内容本身</td>
+              </tr>
+              <tr>
+                <th scope="row">双语</th>
+                <td class="shared">Deck 的 <code>languages</code> 开关与切换 UI</td>
+                <td class="own"><code>slides/zh|en</code> 各自成 chunk，按需加载</td>
+              </tr>
+              <tr>
+                <th scope="row">首页</th>
+                <td class="shared">registry + 卡片墙 + 搜索 + 标签筛选</td>
+                <td class="own">meta 的 title / tags / date / featured / hidden</td>
+              </tr>
+              <tr>
+                <th scope="row">交付</th>
+                <td class="shared">相对路径铁律；dist + 单文件；一份部署</td>
+                <td class="own"><code>kind</code> 决定进 demos/ 还是 tutorials/</td>
+              </tr>
+              <tr>
+                <th scope="row">依赖</th>
+                <td class="shared">npm 管理、构建时打包；图标 / toast / 快捷键库</td>
+                <td class="own">用不用、怎么组合</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        对应文件：<code>scripts/lib/entries.mjs</code> · <code>build/validate-content.ts</code> ·
+        <code>scripts/gen-shells.mjs</code> · <code>scripts/gen-index.mjs</code> ·
+        <code>scripts/build-single.mjs</code> · <code>vite.config.ts</code> ·
+        <code>vite.single.config.ts</code> · <code>.github/workflows/deploy.yml</code><br />
+        架构说明：<code>docs/architecture.md</code> · 依赖策略：<code>docs/deps-policy.md</code>
+      </footer>
+    </div>
+
+    <script>
+      const flowTab = document.getElementById('tab-flow');
+      const matrixTab = document.getElementById('tab-matrix');
+      const flowView = document.getElementById('view-flow');
+      const matrixView = document.getElementById('view-matrix');
+
+      function show(view) {
+        const isFlow = view === 'flow';
+        flowTab.setAttribute('aria-pressed', String(isFlow));
+        matrixTab.setAttribute('aria-pressed', String(!isFlow));
+        flowView.hidden = !isFlow;
+        matrixView.hidden = isFlow;
+      }
+
+      flowTab.addEventListener('click', () => show('flow'));
+      matrixTab.addEventListener('click', () => show('matrix'));
+    </script>
+  </body>
+</html>
