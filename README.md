@@ -1,6 +1,6 @@
 # Vis Lab
 
-专门存放**可视化 HTML 演示、浏览器幻灯片、技术教程**的静态仓库，用 GitHub Pages 以项目站点形式在线访问：
+专门存放**可视化交互演示、浏览器幻灯片、技术教程**的静态站点，用 GitHub Pages 以项目站点形式在线访问：
 
 ```
 https://<username>.github.io/<repo>/
@@ -8,142 +8,150 @@ https://<username>.github.io/<repo>/
 
 `username.github.io` 留给别的用途完全没问题 —— 每个账号只能有一个用户站点，但**项目站点数量不限**。代价只是多一层 `/<repo>/` 子路径，本仓库已按这个前提设计。
 
-全站纯静态、零外部依赖、无构建步骤（可选）。所有资源使用**相对路径**，因此日后绑定自定义域名、URL 变回根路径时，一行代码都不用改。
+**源码零 vendor、产物零外部请求。** 依赖全部由 npm 管理并在构建时打进产物；线上不请求任何 CDN，断网或被墙时页面照常打开。这两条都有 CI 断言兜底，见 [`docs/deps-policy.md`](docs/deps-policy.md)。
 
 ---
 
-## 快速上线（默认：分支模式）
-
-> 解压 zip 得到 `vis-lab/` 目录，把它改名成你的仓库名（或把目录内文件 push 到仓库根目录）即可。
+## 快速开始
 
 ```bash
-git init
-git add -A && git commit -m "init vis-lab"
-git remote add origin https://github.com/<user>/<repo>.git
-git push -u origin main
+npm ci
+npm run dev          # http://localhost:5173
 ```
 
-然后：**Settings → Pages → Build and deployment → Deploy from a branch → `main / (root)` → Save**。
+需要 Node ≥ 20.19。
 
-一分钟后访问 `https://<user>.github.io/<repo>/`。仓库里已自带生成好的 `demos.json`，不需要跑任何构建。
-
-> 分支模式的两个坑：用 `GITHUB_TOKEN` 推送的提交**不会触发 Pages 构建**（站点会静默停在旧版）；禁用仓库 Actions 会连发布一起断掉。仓库根目录的 `.nojekyll` 用来阻止 Jekyll 吞掉 `_` 开头的目录，别删。
-
-## 可选：Actions 模式（自动生成索引）
-
-如果你希望新增条目后首页卡片墙**自动**更新，改用 GitHub Actions 作为发布源：
-
-1. Settings → Secrets and variables → **Actions** → Variables → 新建 `PAGES_MODE` = `actions`
-2. Settings → Pages → Source 选 **GitHub Actions**
-3. push 任意提交
-
-`.github/workflows/deploy.yml` 会跑 `tools/build_index.py` 扫描所有 `meta.json`、检查根路径引用、把站点暂存到 `_site/`，再用 `upload-pages-artifact` + `deploy-pages` 发布。
-
-未设置 `PAGES_MODE` 时整条流水线**跳过**，不会与默认的分支模式冲突。工作流里 `pages: write` 与 `id-token: write` 是部署必需的权限，缺了会在部署阶段报权限错。Action 版本会演进，最新以 [官方 starter workflows](https://github.com/actions/starter-workflows/tree/main/pages) 为准。
-
-本地也可以随时手动重建索引：
+**必须用服务器预览，别双击 `index.html`** —— 开发态是 Vite dev server。想验证真实部署形态（挂在子路径下）用：
 
 ```bash
-python3 tools/build_index.py           # 生成 demos.json
-python3 tools/build_index.py --check   # 只检查有没有 / 开头的资源引用
+npm run build:all
+npm run preview:sub  # http://localhost:4173/vislab/
 ```
 
----
+`preview:sub` 会把 `dist/` 挂在 `/vislab/` 下起一个静态服务器。**任何以 `/` 开头的资源引用会在这里立刻 404**，这是本地能复现「线上 404」的唯一可靠方式。别用 `file://` 验证部署。
+
+## 常用命令
+
+| 命令                        | 作用                                                            |
+| --------------------------- | --------------------------------------------------------------- |
+| `npm run dev`               | 开发服务器（先自动跑 `gen`）                                    |
+| `npm run gen`               | 生成 MPA 入口壳（`demos/`、`tutorials/`）与 `public/demos.json` |
+| `npm run build`             | 类型检查 + 构建站点 → `dist/`                                   |
+| `npm run build:single`      | 逐条产出单文件 HTML → `dist/single/`                            |
+| `npm run build:all`         | 上面两个都跑（发布用的就是这条）                                |
+| `npm run preview:sub`       | 以 `/<repo>/` 子路径预览 `dist/`                                |
+| `npm run verify`            | 一条命令跑完类型/规范/单测/构建/产物体检                        |
+| `npm run test` / `test:e2e` | 单元测试 / Playwright 端到端（会自动先构建）                    |
+| `npm run check:paths`       | 扫产物：根路径引用、外部资源引用                                |
+| `npm run check:bundle`      | 体积预算（单块 ≤ 250 KB gzip，全站 JS ≤ 700 KB）                |
+| `npm run analyze`           | 构建并产出 `dist/stats.html`（treemap，看谁在吃体积）           |
 
 ## 目录结构
 
 ```
-<repo>/
-├── index.html                      # 卡片墙首页，读 ./demos.json
-├── demos.json                      # 索引（自带一份，Actions 模式会自动重建）
-├── assets/
-│   ├── site.css                    # 首页 / 教程共用样式
-│   └── site.js                     # 卡片渲染、搜索、标签筛选
-├── demos/
-│   ├── argus-waveform-zoom/        # 波形缩放交互稿
-│   │   ├── index.html              # 单文件、零依赖
-│   │   ├── meta.json               # 标题 / 描述 / 标签 / 缩略图
-│   │   └── preview.png
-│   └── html-slides-101/            # 零依赖 HTML 幻灯片示例
-├── tutorials/
-│   └── github-pages-deploy/        # 部署与子路径陷阱教程
-├── tools/build_index.py
-├── .github/workflows/deploy.yml
-├── CNAME.example
-├── .nojekyll
-└── README.md
+vislab/
+├── index.html                  # 首页入口（3 行，交给 src/site）
+├── src/
+│   ├── site/                   # 首页：卡片墙、搜索、标签筛选
+│   │   ├── registry.ts         #   ↑ 唯一的数据入口：直接 import 各条目的 meta.json
+│   │   ├── components/         #   Header / Hero / Toolbar / CardWall / Card / Footer
+│   │   └── hooks/              #   useEntriesFilter（搜索 + 标签，状态放 URL）
+│   ├── shared/                 # 跨条目复用
+│   │   └── doc/                #   教程版式 DocLayout + 提示块 Callout
+│   ├── content/<slug>/         # ★ 每个条目一个目录
+│   │   ├── meta.json           #   唯一真源：标题 / 描述 / 标签 / 日期 / 渲染方式
+│   │   ├── main.tsx            #   入口
+│   │   ├── index.mdx           #   正文（教程类）
+│   │   ├── preview.png         #   缩略图
+│   │   └── NOTES.md            #   设计笔记（可选）
+│   └── styles/                 # 设计令牌 tokens.css + 全局基础样式
+├── build/                      # 构建期插件：MDX 管线、内容校验（zod 只在这里用）
+├── scripts/                    # gen-shells / gen-index / build-single / serve-dist / 各类体检
+├── public/                     # 原样拷贝到 dist：.nojekyll、demos.json
+├── tests/e2e/                  # Playwright：子路径部署 + 单文件离线
+├── docs/                       # 架构说明、依赖策略
+├── demos/<slug>/index.html     # 构建入口壳（gen-shells 生成，已 gitignore）
+├── tutorials/<slug>/index.html # 同上
+└── dist/                       # 构建产物（已 gitignore）
 ```
 
-### 新增一个条目
+架构决策与「为什么不用 SPA / 不用 reveal.js」的评估见 [`docs/architecture.md`](docs/architecture.md)。
 
-1. 在 `demos/` 或 `tutorials/` 下建一个目录，**目录内放 `index.html`**（用目录 URL 访问，不带文件名）
-2. 写一份 `meta.json`：`kind`(`demo`/`tutorial`)、`slug`、`title`、`description`、`tags`、`date`、`preview`、`entry`
-3. 放一张 `preview.png`（可选，没有则显示文字占位）
-4. 跑一次 `python3 tools/build_index.py`（分支模式）或直接 push（Actions 模式）
+## 新增一个条目
+
+1. 建目录 `src/content/<slug>/`
+2. 写 `meta.json`：
+
+   ```json
+   {
+     "kind": "demo",
+     "title": "标题",
+     "description": "一句话描述",
+     "tags": ["Canvas", "交互"],
+     "date": "2026-11-12",
+     "preview": "preview.png"
+   }
+   ```
+
+   `kind` 决定它进首页哪一组、以及公开 URL 前缀（`demo` → `demos/`，`tutorial` → `tutorials/`）。
+
+3. 写 `main.tsx`（React 入口）和页面本身；教程类可以只写 `index.mdx`
+4. `npm run gen` —— 生成入口壳与索引，首页卡片墙自动收录
 5. `git push`
 
-首页 `<script id="fallback-data">` 里有一份内嵌索引兜底，用 `file://` 双击打开首页时 `fetch` 会被 CORS 拦截，此时会自动读它。所以**手动加条目时记得同步更新这份内嵌数据**，`demos.json` 与它保持一致即可（脚本会打印两份清单方便核对）。
+字段写错、slug 撞车、缩略图丢失都会在 `npm run dev` / `build` 阶段直接报错并指出是哪一行，不用等上线后才发现首页少一张卡。
 
-### 三类内容怎么放
+## 三类内容怎么放
 
-| 类型 | 做法 |
-|---|---|
-| **HTML 演示** | 直接放单文件 `index.html`。依赖库全部 vendor 进目录，别挂 CDN —— 断网或被墙时页面就是一片空白 |
-| **PPT** | 浏览器打不开 `.pptx`，访问只会触发**下载**。转成 reveal.js / Marp / Slidev 的 HTML（见 `demos/html-slides-101/`），或导出 PDF 用浏览器内置查看器。原始 `.pptx` 建议放 `src/` 存档，不作为线上交付物 |
-| **教程** | 交付 HTML 最稳。纯静态模式下 `.md` 只是原样文本；只有分支模式的 Jekyll 才会自动渲染 Markdown |
+| 类型          | 做法                                                                                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **HTML 演示** | 放 `src/content/<slug>/`，写成 React + Canvas/SVG。依赖走 npm，构建时打进产物，**不要挂 CDN**                                                                  |
+| **PPT**       | 浏览器打不开 `.pptx`，访问只会触发**下载**。用仓库里的 deck 引擎写成 HTML 幻灯片，或导出 PDF 用浏览器内置查看器。原始 `.pptx` 放仓库存档即可，不作为线上交付物 |
+| **教程**      | 用 MDX 写（`index.mdx`），构建时编译成 HTML。代码块由 shiki 在构建期高亮，产物里没有高亮运行时                                                                 |
 
-### 相对路径铁律
+每个条目除了常规产物，还会在 `dist/single/<dir>/<slug>/index.html` 得到一份**完全自包含**的单文件版：CSS/JS 全内联，拷到没网的电脑上双击即可用，适合外发和离线演讲。
+
+## 相对路径铁律
 
 ```
-✅ ./assets/site.css
-✅ ../assets/logo.png
+✅ ./assets/x.css
+✅ ../assets/x.png
 ✅ ../../index.html
-❌ /assets/site.css     ← 会跳到域名根，上线后 404
+❌ /assets/x.css     ← 会跳到域名根，上线后 404
+❌ https://cdn…      ← 断网/被墙时页面一片空白
 ```
 
-本地别用 `file://` 验证部署，起个静态服务器模拟子路径：
+构建用 `base: './'`，产物里所有资源引用都是相对的。`npm run check:paths` 会扫一遍产物，
+把两类引用都判红；CI 里跑。
 
-```bash
-cd <repo 的父目录>
-python3 -m http.server 8000
-# 打开 http://localhost:8000/<repo>/
-```
+## 部署
 
-自定义域名：把 `CNAME.example` 改名为 `CNAME`、内容换成你的域名，DNS 侧配好解析即可。
+本站有构建步骤，所以用 **GitHub Actions** 作为发布源：
 
----
+1. Settings → Pages → **Source 选 GitHub Actions**
+2. push 到 `main`
 
-## 波形稿这次修了什么
+`.github/workflows/deploy.yml` 会依次执行 `npm ci` → 类型检查 + 单测 → `npm run build:all` → 产物体检 → 上传 `dist/` → 发布。
 
-`demos/argus-waveform-zoom/` 相比初版有三处关键改动，针对「选择范围过小时总览条无法拖动」：
+> **为什么不用分支模式**：产物在 `dist/`，而分支模式只能发布仓库里的现有文件。把 `dist/` 提交进仓库会让每个 commit 都带一份构建结果，diff 全是噪音。另外用 `GITHUB_TOKEN` 推送的提交**不会触发** Pages 构建，站点会静默停在旧版 —— 这类坑的详细说明见在线教程页 `tutorials/github-pages-deploy/`。
 
-**1. 上方 Pan Bar（主平移控件）**
+自定义域名：把 `docs/CNAME.example` 复制成 `public/CNAME`，内容换成你的域名，DNS 侧配好解析。
 
-波形上沿新增一条 30px 的平移条，**整条都是拖拽靶**，两端各 24px 的 `«` `»` 做单视窗步进。灵敏度只跟当前视窗跨度挂钩（拖满一条 = 平移 2 个视窗），所以放大 2 倍还是 2000 倍，手感完全一致。中间的把手只做视觉反馈、不参与命中判定 —— 这就是把「视觉指示器」和「命中靶」解耦，从根上消灭 Fitts 定律失效。
+## 迁移状态
 
-**2. 底部总览条降级为定位器**
+从「AI 直接生成的大块 HTML」迁到 React + Vite + TypeScript，采用 strangler 模式：**每个 commit 站点都是可用的**，未迁移的条目先留在 `public/` 下原样提供。
 
-原实现把命中区绑在视窗框上：7 天缩到 30 秒时，框宽只剩 `0.05px`，两个 6px 手柄还重叠在一起，拖动必然被误判成「调跨度」。现在：
+| 条目                               | 状态                                                                                                |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `tutorials/github-pages-deploy`    | ✅ 已迁移（React + MDX）                                                                            |
+| `demos/argus-waveform-zoom`        | ⏳ 静态过渡（`renderer: "static"`），React 化时按 `src/content/argus-waveform-zoom/NOTES.md` 保行为 |
+| `demos/html-slides-101`            | ⏳ 静态过渡，待并入 shared deck 引擎                                                                |
+| `tutorials/winget-pkgs-contribute` | ⏳ 静态过渡，33 张 slide 待并入 shared deck 引擎                                                    |
 
-- 视窗框最小渲染 6px，另画一个恒定的**中心定位三角**
-- 手柄命中区恒定 24px，且只在框宽 ≥ 48px 时启用，避免重叠
-- 框宽 < 24px 时，任何点击/拖动一律「以该点为中心跳转」并连续跟随
-- 框够宽时才恢复「抓框平移 / 拖两端调跨度」
-
-**3. Zoom Stack**
-
-每次显著放大前把父窗口压栈（连续滚轮 400ms 内合并为一级），`Backspace` 逐级退回，状态栏显示当前层级与父窗口跨度。深度缩放时平移条会标注「父窗口 X · 第 N 级」，给平移提供方向感 —— 这是逻辑分析仪处理深度缩放的常规做法。
-
-其余能力保留：滚轮以光标为锚点缩放（实测漂移 < 0.1 秒）、拖拽平移、Shift 框选、双游标 Δt、5 通道块金字塔多分辨率包络渲染、预设跨度、锁定视图、重新采集数据。
-
-**快捷键**：`滚轮` 缩放 · `拖拽` 平移 · `Shift+拖拽` 框选 · `双击` 全览 · `单击/右键` 游标 A/B · `+ −` 缩放 · `← →` 平移 · `Backspace` 逐级退回 · `F` 全览 · `0` 复位 · `Esc` 清游标。
-
----
+基线快照：git tag `v0-vanilla`。
 
 ## 配额与边界
 
 源仓库建议 ≤ 1 GB、发布站点 ≤ 1 GB、带宽软限 100 GB/月、每小时 10 次构建（自定义 Actions 工作流不适用）、单次部署超 10 分钟超时。纯 HTML 站几乎碰不到，但别把大视频塞进来。
 
 GitHub Free 要求仓库 public；即使升级到 Pro/Team 用私有仓库，**发布出来的站点依然全网公开**。别放 token、内部资料或未公开内容。官方也明确禁止把 Pages 当电商 / 商业 SaaS 主机或用于处理敏感交易。
-
-完整的部署细节见在线教程页：`tutorials/github-pages-deploy/`。

@@ -1,0 +1,24 @@
+version: 2
+# 依赖由 npm 集中管理，源码里不放 vendor 目录 —— 所以升级也必须走这里。
+# 每周一波，避免版本积压到「一次性升 20 个包」的灾难。
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      # 小版本和补丁合成一个 PR，减少噪音；大版本单独提，便于逐个评估
+      patch-and-minor:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore(ci)
