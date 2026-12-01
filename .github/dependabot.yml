@@ -1,13 +1,12 @@
 version: 2
 # 依赖由 npm 集中管理，源码里不放 vendor 目录 —— 所以升级也必须走这里。
-# 每周一波，避免版本积压到「一次性升 20 个包」的灾难。
+# 频率刻意压低：依赖不多，每月看一眼足够，避免 PR 噪音。
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 3
     commit-message:
       prefix: chore(deps)
     groups:
@@ -19,6 +18,11 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: quarterly
+    open-pull-requests-limit: 2
     commit-message:
       prefix: chore(ci)
+    groups:
+      # Actions 彼此独立，合成一个 PR 就够；也方便一次性消掉 Node 版本弃用警告
+      actions:
+        patterns: ['*']
