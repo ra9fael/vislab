@@ -35,3 +35,5 @@ Thumbs.db
 .env
 .env.local
 *.log
+# 本地演示者信息（姓名/学号），不进公开仓库
+*.local.json

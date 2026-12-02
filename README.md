@@ -57,7 +57,8 @@ vislab/
 │   │   ├── components/         #   Header / Hero / Toolbar / CardWall / Card / Footer
 │   │   └── hooks/              #   useEntriesFilter（搜索 + 标签，状态放 URL）
 │   ├── shared/                 # 跨条目复用
-│   │   └── doc/                #   教程版式 DocLayout + 提示块 Callout
+│   │   ├── doc/                #   教程版式 DocLayout + 提示块 Callout
+│   │   └── mini/theme.css      #   收窄范围的 Tailwind 入口（只给 mini-claude-code 用）
 │   ├── content/<slug>/         # ★ 每个条目一个目录
 │   │   ├── meta.json           #   唯一真源：标题 / 描述 / 标签 / 日期 / 渲染方式
 │   │   ├── main.tsx            #   入口
@@ -70,6 +71,8 @@ vislab/
 ├── public/                     # 原样拷贝到 dist：.nojekyll、demos.json
 ├── tests/e2e/                  # Playwright：子路径部署 + 单文件离线
 ├── docs/                       # 架构说明、依赖策略
+├── tailwind.config.js          # Tailwind 只扫 mini-claude-code 两个目录
+├── postcss.config.js
 ├── demos/<slug>/index.html     # 构建入口壳（gen-shells 生成，已 gitignore）
 ├── tutorials/<slug>/index.html # 同上
 └── dist/                       # 构建产物（已 gitignore）
@@ -112,6 +115,7 @@ vislab/
 | **HTML 演示**       | 放 `src/content/<slug>/`，写成 React + Canvas/SVG。依赖走 npm，构建时打进产物，**不要挂 CDN**                                                                  |
 | **PPT**             | 浏览器打不开 `.pptx`，访问只会触发**下载**。用仓库里的 deck 引擎写成 HTML 幻灯片，或导出 PDF 用浏览器内置查看器。原始 `.pptx` 放仓库存档即可，不作为线上交付物 |
 | **教程**            | 用 MDX 写（`index.mdx`），构建时编译成 HTML。代码块由 shiki 在构建期高亮，产物里没有高亮运行时                                                                 |
+| **整页应用**        | 自带布局的完整 React 应用（如 `mini-claude-code`），入口仍是 `main.tsx`；样式可以自带一套 Tailwind，配置里把 `content` 收窄到该目录即可                        |
 | **现成单文件 HTML** | `meta.json` 写 `"renderer": "static"`，页面放 `public/<dir>/<slug>/index.html`，不经过 React 打包，原样复制进 `dist/`；不想上卡片就加 `"surface": "index"`     |
 
 每个条目除了常规产物，还会在 `dist/single/<dir>/<slug>/index.html` 得到一份**完全自包含**的单文件版：CSS/JS 全内联，拷到没网的电脑上双击即可用，适合外发和离线演讲。
@@ -152,6 +156,8 @@ vislab/
 | `demos/html-slides-101`            | ✅ 已迁移（React + MDX，shared deck 引擎，`fluid` 版式）                                   |
 | `tutorials/winget-pkgs-contribute` | ✅ 已迁移（React + 双语 MDX，33 页共享 deck 引擎，中英文按需加载）                         |
 | `demos/argus-waveform-zoom`        | ✅ 已迁移（React 外壳 + Canvas 引擎，交互行为逐条保留；uPlot 评估结论见条目内 `NOTES.md`） |
+| `demos/mini-claude-code`           | ✅ 已并入（原独立教学仓库整体迁入，Tailwind 样式收窄到本条目）                             |
+| `demos/mini-claude-code-slides`    | ✅ 已并入（8 页全屏幻灯片，第 5 页内嵌实验台）                                             |
 
 基线快照：git tag `v0-vanilla`。
 

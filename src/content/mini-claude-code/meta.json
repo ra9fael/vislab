@@ -1,0 +1,9 @@
+{
+  "kind": "demo",
+  "slug": "mini-claude-code",
+  "title": "Mini Claude Code —— AI Agent 原理白盒实验室",
+  "description": "三栏白盒视图跑完一次真实 Bug 修复：Context 拼装、/compact 压缩、Skill 两阶段加载、MCP JSON-RPC 与人工审批逐帧可见。内置 Mock 剧本与 BYOK 真机模式。",
+  "tags": ["AI Agent", "交互演示", "原理", "React"],
+  "date": "2026-12-02",
+  "preview": "preview.png"
+}

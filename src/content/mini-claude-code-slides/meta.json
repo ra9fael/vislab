@@ -1,0 +1,9 @@
+{
+  "kind": "demo",
+  "slug": "mini-claude-code-slides",
+  "title": "10 分钟讲清 AI Agent 原理",
+  "description": "8 页全屏幻灯片：从一次算错的折扣出发，拆开 Model 与 Harness，讲清 Function Calling、Context 拼装、Skill 渐进加载与 MCP 的边界，第 5 页内嵌可操作的实验台。",
+  "tags": ["幻灯片", "AI Agent", "原理", "教学"],
+  "date": "2026-12-02",
+  "preview": "preview.png"
+}

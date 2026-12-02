@@ -252,9 +252,17 @@ tutorials/<slug>/index.html
 | ----------- | --------------------------------------------------------------- | --------------------------------------------------------- |
 | 幻灯片      | `<Deck slides={…} />`                                           | `src/content/html-slides-101/`、`winget-pkgs-contribute/` |
 | 自定义演示  | 自己 `createRoot` 渲染                                          | `src/content/argus-waveform-zoom/`                        |
+| 整页应用    | 自带布局与样式的完整 React 应用                                 | `src/content/mini-claude-code/`                           |
 | 单文件 HTML | `"renderer": "static"`，页面放 `public/<dir>/<slug>/index.html` | 不需要 `main.tsx`                                         |
 
 共同点：都只要一个 `src/content/<slug>/` 目录 + `meta.json`，构建与发布流程完全一致。
+
+<Note title="如果页面本来就用 Tailwind">
+  仓库里有一套范围收窄的 Tailwind，只服务 `mini-claude-code` 两个条目：`tailwind.config.js` 的
+  `content` 只扫这两个目录，`src/shared/mini/theme.css` 只被它们的 `main.tsx`
+  import，所以首页和教程页 不会加载 preflight。搬一个已经写好的 Tailwind 页面进来时，把目录加进
+  `tailwind.config.js` 的 `content`，再在入口里 import 那份 theme.css 即可。
+</Note>
 
 `renderer: "static"` 是最省事的一种：`public/` 下的文件会被原样复制到 `dist/`，不经过 React 打包。只要保证它内部用相对路径、不引用外部 CDN，`npm run check:paths` 就会替你守住子路径部署。
 

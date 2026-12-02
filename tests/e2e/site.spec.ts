@@ -11,6 +11,8 @@ import { expect, test, type Page } from '@playwright/test';
 const ENTRIES = [
   { path: './demos/argus-waveform-zoom/', title: /Argus/ },
   { path: './demos/html-slides-101/', title: /PPT/ },
+  { path: './demos/mini-claude-code/', title: /Mini Claude Code/ },
+  { path: './demos/mini-claude-code-slides/', title: /10 分钟讲清 AI Agent 原理/ },
   { path: './tutorials/github-pages-deploy/', title: /GitHub Pages/ },
   { path: './tutorials/winget-pkgs-contribute/', title: /winget/ },
   { path: './tutorials/adding-a-tutorial/', title: /如何开发并发布一篇教程/ },
@@ -113,6 +115,63 @@ test.describe('首页', () => {
       critical.map((violation) => `${violation.id}: ${violation.help}`),
       '存在 serious/critical 级别的可访问性问题',
     ).toEqual([]);
+  });
+});
+
+test.describe('Mini Claude Code 实验台', () => {
+  test('Mock 剧本能跑起来：上下文解析 @AGENTS.md，工具调用写进轨迹', async ({ page }) => {
+    const { failures, errors } = watch(page);
+    await page.goto('./demos/mini-claude-code/');
+
+    // CLAUDE.md 里的 @AGENTS.md 必须被真实解析成上下文内容。
+    // 这条同时守住一个坑：.md?raw 若被 MDX 插件接管，会变成 React 组件而不是字符串。
+    await expect(page.getByText('CLAUDE.md → @AGENTS.md').first()).toBeVisible();
+
+    await page.getByRole('button', { name: /运行演示/ }).click();
+
+    // 单步模式：交替点「执行下一步」和「允许」，让 Mock 剧本跑到改完代码
+    for (let step = 0; step < 8; step += 1) {
+      const advance = page.getByRole('button', { name: '执行下一步' });
+      if (await advance.count()) {
+        await advance.click();
+        await page.waitForTimeout(150);
+        continue;
+      }
+      const allow = page.getByRole('button', { name: /允许/ });
+      if (await allow.count()) {
+        await allow.click();
+        await page.waitForTimeout(150);
+        continue;
+      }
+      break;
+    }
+
+    await expect(page.locator('text=内部执行轨迹').first()).toBeAttached();
+    // 轨迹里出现过工具返回，说明 Agent 循环真的转起来了
+    await expect(page.getByText(/工具返回 \(Observe\)/).first()).toBeAttached();
+
+    expect(failures, '有资源加载失败').toEqual([]);
+    expect(errors, '有控制台错误').toEqual([]);
+  });
+
+  test('「原理 PPT」与幻灯片里的实验台互相可达', async ({ page }) => {
+    const failures: string[] = [];
+    page.on('response', (response) => {
+      if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
+    });
+
+    await page.goto('./demos/mini-claude-code/');
+    const link = page.getByRole('link', { name: /原理 PPT/ });
+    await expect(link).toHaveAttribute('href', '../mini-claude-code-slides/index.html');
+
+    await page.goto('./demos/mini-claude-code-slides/');
+    for (let index = 0; index < 4; index += 1) await page.keyboard.press('ArrowRight');
+    const iframe = page.locator('iframe[title="Mini Claude Code Live Demo"]');
+    await expect(iframe).toBeVisible();
+    await expect(iframe).toHaveAttribute('src', '../mini-claude-code/index.html');
+    await expect(page.frameLocator('iframe').getByText('Mini Claude Code').first()).toBeVisible();
+
+    expect(failures, '互链有 404').toEqual([]);
   });
 });
 

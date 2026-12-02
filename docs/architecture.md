@@ -61,6 +61,26 @@ meta.json ──┬─→ src/site/registry.ts（import.meta.glob，构建期打
 
 迁移一个条目 = 把 `static` 改成 `react`（或删掉该字段）+ 删掉 `public/` 下的旧副本。
 
+## 样式：设计令牌为主，Tailwind 只进一个图层
+
+站点主体（首页、教程、deck）用 `src/styles/tokens.css` + 手写 CSS，配色和排版都从设计令牌取值。
+
+`demos/mini-claude-code` 与 `demos/mini-claude-code-slides` 是从独立教学仓库整体迁入的，
+原本就用 Tailwind 写了几百个工具类。为了不重写整页样式，仓库里保留了一套**收窄范围**的 Tailwind：
+
+```
+tailwind.config.js   content 只扫这两个目录
+postcss.config.js    tailwindcss + autoprefixer
+src/shared/mini/theme.css   @tailwind base/components/utilities（只被这两个条目 import）
+```
+
+因为 Vite 是按 HTML 入口切 CSS 的，`theme.css` 只会被这两个页面的产物加载；首页和教程页
+的 CSS 完全不经过 Tailwind 的 preflight。新增条目如果不想引入第二套样式语言，继续用手写 CSS 即可。
+
+> 一个容易踩的坑：`@mdx-js/rollup` 默认把 `.md` 也当 MDX，并且在判断类型前会丢掉 `?raw` 查询串。
+> 于是 `import text from './x.md?raw'` 会被编译成 React 组件而不是字符串。仓库里的 MDX 插件
+> 显式设置了 `include: /\.mdx$/`，所以 `.md` 可以安全地用 `?raw` 读取。
+
 ## 校验发生在构建期
 
 `build/validate-content.ts` 是一个 Vite 插件，在 dev 与 build 两条路径上都跑：
