@@ -32,19 +32,20 @@ npm run preview:sub  # http://localhost:4173/vislab/
 
 ## 常用命令
 
-| 命令                        | 作用                                                                      |
-| --------------------------- | ------------------------------------------------------------------------- |
-| `npm run dev`               | 开发服务器（先自动跑 `gen`）                                              |
-| `npm run gen`               | 生成 MPA 入口壳（`demos/`、`tutorials/`、`notes/`）与 `public/demos.json` |
-| `npm run build`             | 类型检查 + 构建站点 → `dist/`                                             |
-| `npm run build:single`      | 逐条产出单文件 HTML → `dist/single/`                                      |
-| `npm run build:all`         | 上面两个都跑（发布用的就是这条）                                          |
-| `npm run preview:sub`       | 以 `/<repo>/` 子路径预览 `dist/`                                          |
-| `npm run verify`            | 一条命令跑完类型/规范/单测/构建/产物体检                                  |
-| `npm run test` / `test:e2e` | 单元测试 / Playwright 端到端（会自动先构建）                              |
-| `npm run check:paths`       | 扫产物：根路径引用、外部资源引用                                          |
-| `npm run check:bundle`      | 体积预算（单块 ≤ 250 KB gzip，全站 JS ≤ 700 KB）                          |
-| `npm run analyze`           | 构建并产出 `dist/stats.html`（treemap，看谁在吃体积）                     |
+| 命令                         | 作用                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| `npm run dev`                | 开发服务器（先自动跑 `gen`）                                              |
+| `npm run gen`                | 生成 MPA 入口壳（`demos/`、`tutorials/`、`notes/`）与 `public/demos.json` |
+| `npm run build`              | 类型检查 + 构建站点 → `dist/`                                             |
+| `npm run build:single`       | 逐条产出单文件 HTML → `dist/single/`                                      |
+| `npm run build:all`          | 上面两个都跑（发布用的就是这条）                                          |
+| `npm run preview:sub`        | 以 `/<repo>/` 子路径预览 `dist/`                                          |
+| `npm run verify`             | 一条命令跑完类型/规范/单测/构建/产物体检                                  |
+| `npm run add:page -- <html>` | 导入一个现成的独立 HTML 页面（拷贝 + 元数据 + 缩略图 + 索引）             |
+| `npm run test` / `test:e2e`  | 单元测试 / Playwright 端到端（会自动先构建）                              |
+| `npm run check:paths`        | 扫产物：根路径引用、外部资源引用                                          |
+| `npm run check:bundle`       | 体积预算（单块 ≤ 250 KB gzip，全站 JS ≤ 700 KB）                          |
+| `npm run analyze`            | 构建并产出 `dist/stats.html`（treemap，看谁在吃体积）                     |
 
 ## 目录结构
 
@@ -132,6 +133,25 @@ vislab/
 | **现成单文件 HTML** | `meta.json` 写 `"renderer": "static"`，页面放 `public/<dir>/<slug>/index.html`（`<dir>` 由 `kind` 决定），不经过 React 打包，原样复制进 `dist/`；不想上卡片就加 `"surface": "index"` |
 
 `renderer=static` 的页面要求自身零外部请求（内联 CSS/JS），这样它天然就是单文件版 —— `build:single` 会原样复制到 `dist/single/`，并和其他条目一样做外链自检。改动这类条目的内容 = 直接替换那个 HTML 文件，不需要碰构建配置。
+
+### 一条命令导入现成 HTML
+
+手工步骤（建两个目录 + 拷文件 + 写 meta.json + 截缩略图 + `gen`）可以合并成：
+
+```bash
+npm run add:page -- "C:\Users\me\Downloads\复盘.html" --slug postmortem --title "一次线上故障复盘"
+npm run add:page -- slides.html --slug my-deck --kind demo --preview-clip ".slide.active"
+```
+
+它会：按 `kind` 落盘到 `public/<dir>/<slug>/index.html`、写 `src/content/<slug>/meta.json`（`renderer=static`）、用 Playwright 截一张 16:9 缩略图、跑 `gen` —— 做完首页就能看见。
+
+几条硬规矩它会提前替你守住：
+
+- **非自包含就拒绝导入**：页面里有 `<script src="//cdn...">`、外链样式表、`url(https://...)`、`/assets/...` 这类引用，直接报错并列出具体位置（这些引用会让 `check:paths` 在 CI 里失败）
+- slug 只能小写字母/数字/连字符，中文文件名必须显式传 `--slug`
+- 已存在的编号默认不覆盖，要动就加 `--force`
+
+`--help` 看全部参数；`--preview-clip <选择器>` 适合定尺舞台（幻灯片只截当前那一页），`--preview-size 1600x900` 适合内容比 1280 宽的页面。
 
 每个条目除了常规产物，还会在 `dist/single/<dir>/<slug>/index.html` 得到一份**完全自包含**的单文件版：CSS/JS 全内联，拷到没网的电脑上双击即可用，适合外发和离线演讲。
 
