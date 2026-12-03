@@ -17,6 +17,7 @@ const ENTRIES = [
   { path: './demos/warp-colored-tabs/', title: /彩色标签页/ },
   { path: './tutorials/github-pages-deploy/', title: /GitHub Pages/ },
   { path: './tutorials/git-principles/', title: /Git/ },
+  { path: './tutorials/tailscale-notes/', title: /Tailscale/ },
   { path: './notes/token-to-cache-billing/', title: /Token/ },
   { path: './notes/workbuddy-remote-task-freeze/', title: /WorkBuddy/ },
   { path: './notes/autoparam-driver/', title: /autoparamDriver/ },

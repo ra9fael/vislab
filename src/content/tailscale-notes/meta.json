@@ -1,0 +1,10 @@
+{
+  "kind": "tutorial",
+  "slug": "tailscale-notes",
+  "title": "Tailscale：把分散的机器，变成一台私有云",
+  "description": "从零配置组网，到 AI 时代的身份层。18 页讲稿含目录浮层、逐页讲稿面板、1280×720 自适应舞台与代码复制，左右键即可翻页。",
+  "tags": ["Tailscale", "组网", "WireGuard", "讲稿"],
+  "date": "2026-10-07",
+  "preview": "preview.png",
+  "renderer": "react"
+}
