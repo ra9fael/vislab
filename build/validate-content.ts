@@ -53,7 +53,7 @@ export function validateContent(): Problem[] {
 
     const meta = parsed.data;
     const slug = meta.slug ?? dirSlug;
-    const dir = meta.kind === 'tutorial' ? 'tutorials' : 'demos';
+    const dir = meta.kind === 'tutorial' ? 'tutorials' : meta.kind === 'note' ? 'notes' : 'demos';
     const url = `${dir}/${slug}/`;
 
     const duplicate = seenUrl.get(url);

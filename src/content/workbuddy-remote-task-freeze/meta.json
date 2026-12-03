@@ -1,5 +1,5 @@
 {
-  "kind": "tutorial",
+  "kind": "note",
   "slug": "workbuddy-remote-task-freeze",
   "title": "WorkBuddy 远程任务列表卡死：排障复盘",
   "description": "从「列表一直转圈」到根因落地的完整复盘：证据链、被排除的假设、修复动作与回归验证。",

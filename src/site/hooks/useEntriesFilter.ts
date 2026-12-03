@@ -58,6 +58,7 @@ export function useEntriesFilter(): EntriesFilter {
   const groups: Record<Kind, Entry[]> = {
     demo: cards.filter((entry) => entry.kind === 'demo'),
     tutorial: cards.filter((entry) => entry.kind === 'tutorial'),
+    note: cards.filter((entry) => entry.kind === 'note'),
   };
 
   return {

@@ -8,7 +8,12 @@
 index.html                        → src/site/main.tsx
 demos/<slug>/index.html           → src/content/<slug>/main.tsx     （由 gen-shells 生成）
 tutorials/<slug>/index.html       → src/content/<slug>/main.tsx
+notes/<slug>/index.html           → src/content/<slug>/main.tsx
 ```
+
+`kind` 决定 URL 前缀：`demo → demos/`、`tutorial → tutorials/`、`note → notes/`。
+它只是「放哪个目录、进首页哪一组」，与内容形式无关 —— 一篇不是教程的独立页面用 `note`，
+不需要为了 URL 好看而把自己写进 `tutorials/`。
 
 为什么不用 React Router 做单页应用：
 

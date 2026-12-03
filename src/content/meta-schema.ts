@@ -9,8 +9,8 @@ import { z } from 'zod';
  */
 export const metaSchema = z
   .object({
-    /** demo 进「交互演示」组，tutorial 进「教程与笔记」组；同时决定公开 URL 前缀 */
-    kind: z.enum(['demo', 'tutorial']),
+    /** demo 进「交互演示」组，tutorial 进「教程与笔记」组，note 进「文章与记录」组；同时决定公开 URL 前缀 */
+    kind: z.enum(['demo', 'tutorial', 'note']),
     /** 公开 URL 的最后一段；省略时用目录名 */
     slug: z
       .string()
@@ -51,7 +51,7 @@ export type Meta = z.infer<typeof metaSchema>;
 /** 应用侧使用的条目视图（元数据 + 推导出来的 URL 字段） */
 export interface Entry extends Meta {
   slug: string;
-  dir: 'demos' | 'tutorials';
+  dir: 'demos' | 'tutorials' | 'notes';
   url: string;
   previewUrl?: string;
 }

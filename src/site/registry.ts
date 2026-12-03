@@ -22,7 +22,7 @@ const previewModules = import.meta.glob<string>('../content/*/preview.png', {
   import: 'default',
 });
 
-const KIND_DIR = { demo: 'demos', tutorial: 'tutorials' } as const;
+const KIND_DIR = { demo: 'demos', tutorial: 'tutorials', note: 'notes' } as const;
 
 function dirSlugOf(path: string): string {
   const parts = path.split('/');
@@ -31,7 +31,7 @@ function dirSlugOf(path: string): string {
 
 /** zod 的 default 只在构建期生效，运行时把缺省值补齐，避免 undefined 漏进组件 */
 function normalize(raw: Partial<Meta>, dirSlug: string): Entry {
-  const kind = raw.kind === 'tutorial' ? 'tutorial' : 'demo';
+  const kind = raw.kind === 'tutorial' || raw.kind === 'note' ? raw.kind : 'demo';
   const slug = raw.slug ?? dirSlug;
   const dir = KIND_DIR[kind];
   const previewKey = Object.keys(previewModules).find((key) => dirSlugOf(key) === dirSlug);

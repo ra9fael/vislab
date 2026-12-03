@@ -5,7 +5,7 @@ interface CardProps {
 }
 
 export function Card({ entry }: CardProps) {
-  const label = entry.kind === 'tutorial' ? 'TUTORIAL' : 'DEMO';
+  const label = entry.kind === 'tutorial' ? 'TUTORIAL' : entry.kind === 'note' ? 'NOTE' : 'DEMO';
 
   return (
     <a className="card" href={`./${entry.url}`} data-kind={entry.kind}>

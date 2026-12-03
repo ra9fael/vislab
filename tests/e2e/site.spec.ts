@@ -16,8 +16,8 @@ const ENTRIES = [
   // renderer=static：原样提供的单文件 HTML，不经过 React 打包
   { path: './demos/warp-colored-tabs/', title: /彩色标签页/ },
   { path: './tutorials/github-pages-deploy/', title: /GitHub Pages/ },
-  { path: './tutorials/token-to-cache-billing/', title: /Token/ },
-  { path: './tutorials/workbuddy-remote-task-freeze/', title: /WorkBuddy/ },
+  { path: './notes/token-to-cache-billing/', title: /Token/ },
+  { path: './notes/workbuddy-remote-task-freeze/', title: /WorkBuddy/ },
   { path: './tutorials/winget-pkgs-contribute/', title: /winget/ },
   { path: './tutorials/adding-a-tutorial/', title: /如何开发并发布一篇教程/ },
 ];
@@ -30,10 +30,11 @@ const ENTRIES = [
  */
 const { items: INDEX_ITEMS } = JSON.parse(
   readFileSync(join(process.cwd(), 'public/demos.json'), 'utf8'),
-) as { items: Array<{ kind: 'demo' | 'tutorial'; surface: 'card' | 'index' }> };
+) as { items: Array<{ kind: 'demo' | 'tutorial' | 'note'; surface: 'card' | 'index' }> };
 const CARD_ITEMS = INDEX_ITEMS.filter((item) => item.surface === 'card');
 const DEMO_COUNT = CARD_ITEMS.filter((item) => item.kind === 'demo').length;
 const TUTORIAL_COUNT = CARD_ITEMS.filter((item) => item.kind === 'tutorial').length;
+const NOTE_COUNT = CARD_ITEMS.filter((item) => item.kind === 'note').length;
 const TOTAL_COUNT = CARD_ITEMS.length;
 const INDEX_TOTAL = INDEX_ITEMS.length;
 
@@ -59,6 +60,7 @@ test.describe('首页', () => {
     await expect(page).toHaveTitle(/Vis Lab/);
     await expect(page.locator('#demos .card')).toHaveCount(DEMO_COUNT);
     await expect(page.locator('#tutorials .card')).toHaveCount(TUTORIAL_COUNT);
+    await expect(page.locator('#notes .card')).toHaveCount(NOTE_COUNT);
     await expect(page.locator('.card').first()).toBeVisible();
 
     expect(failures, '有资源加载失败').toEqual([]);
@@ -72,7 +74,7 @@ test.describe('首页', () => {
     await expect(page.locator('#index .index-row').first()).toBeVisible();
     // 索引与卡片指向同一个目录 URL
     const href = await page.locator('#index .index-link').first().getAttribute('href');
-    expect(href).toMatch(/^\.\/(demos|tutorials)\/[a-z0-9-]+\/$/);
+    expect(href).toMatch(/^\.\/(demos|tutorials|notes)\/[a-z0-9-]+\/$/);
   });
 
   test('搜索写进 URL，刷新后筛选状态保留', async ({ page }) => {

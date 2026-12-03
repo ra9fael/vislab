@@ -31,7 +31,9 @@ export function IndexList({ entries, onClearFilters }: IndexListProps) {
           {entries.map((entry) => (
             <li className="index-row" key={`${entry.kind}-${entry.slug}`}>
               <a className="index-link" href={`./${entry.url}`}>
-                <span className="index-kind">{entry.kind === 'tutorial' ? '教程' : '演示'}</span>
+                <span className="index-kind">
+                  {entry.kind === 'tutorial' ? '教程' : entry.kind === 'note' ? '笔记' : '演示'}
+                </span>
                 <span className="index-title">{entry.title}</span>
                 <span className="index-date">{entry.date}</span>
               </a>

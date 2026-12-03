@@ -32,19 +32,19 @@ npm run preview:sub  # http://localhost:4173/vislab/
 
 ## 常用命令
 
-| 命令                        | 作用                                                            |
-| --------------------------- | --------------------------------------------------------------- |
-| `npm run dev`               | 开发服务器（先自动跑 `gen`）                                    |
-| `npm run gen`               | 生成 MPA 入口壳（`demos/`、`tutorials/`）与 `public/demos.json` |
-| `npm run build`             | 类型检查 + 构建站点 → `dist/`                                   |
-| `npm run build:single`      | 逐条产出单文件 HTML → `dist/single/`                            |
-| `npm run build:all`         | 上面两个都跑（发布用的就是这条）                                |
-| `npm run preview:sub`       | 以 `/<repo>/` 子路径预览 `dist/`                                |
-| `npm run verify`            | 一条命令跑完类型/规范/单测/构建/产物体检                        |
-| `npm run test` / `test:e2e` | 单元测试 / Playwright 端到端（会自动先构建）                    |
-| `npm run check:paths`       | 扫产物：根路径引用、外部资源引用                                |
-| `npm run check:bundle`      | 体积预算（单块 ≤ 250 KB gzip，全站 JS ≤ 700 KB）                |
-| `npm run analyze`           | 构建并产出 `dist/stats.html`（treemap，看谁在吃体积）           |
+| 命令                        | 作用                                                                      |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `npm run dev`               | 开发服务器（先自动跑 `gen`）                                              |
+| `npm run gen`               | 生成 MPA 入口壳（`demos/`、`tutorials/`、`notes/`）与 `public/demos.json` |
+| `npm run build`             | 类型检查 + 构建站点 → `dist/`                                             |
+| `npm run build:single`      | 逐条产出单文件 HTML → `dist/single/`                                      |
+| `npm run build:all`         | 上面两个都跑（发布用的就是这条）                                          |
+| `npm run preview:sub`       | 以 `/<repo>/` 子路径预览 `dist/`                                          |
+| `npm run verify`            | 一条命令跑完类型/规范/单测/构建/产物体检                                  |
+| `npm run test` / `test:e2e` | 单元测试 / Playwright 端到端（会自动先构建）                              |
+| `npm run check:paths`       | 扫产物：根路径引用、外部资源引用                                          |
+| `npm run check:bundle`      | 体积预算（单块 ≤ 250 KB gzip，全站 JS ≤ 700 KB）                          |
+| `npm run analyze`           | 构建并产出 `dist/stats.html`（treemap，看谁在吃体积）                     |
 
 ## 目录结构
 
@@ -75,6 +75,7 @@ vislab/
 ├── postcss.config.js
 ├── demos/<slug>/index.html     # 构建入口壳（gen-shells 生成，已 gitignore）
 ├── tutorials/<slug>/index.html # 同上
+├── notes/<slug>/index.html     # 同上
 └── dist/                       # 构建产物（已 gitignore）
 ```
 
@@ -99,7 +100,7 @@ vislab/
    }
    ```
 
-   `kind` 决定它进首页哪一组、以及公开 URL 前缀（`demo` → `demos/`，`tutorial` → `tutorials/`）。
+   `kind` 决定它进首页哪一组、以及公开 URL 前缀（`demo` → `demos/`，`tutorial` → `tutorials/`，`note` → `notes/`），三者的适用场景见下一节。
    `surface` 决定曝光档位：`card`（默认，卡片 + 索引）/ `index`（只进索引）/ `hidden`（只可直链）。
 
 3. 写 `main.tsx`（React 入口）和页面本身；教程类可以只写 `index.mdx`
@@ -108,15 +109,27 @@ vislab/
 
 字段写错、slug 撞车、缩略图丢失都会在 `npm run dev` / `build` 阶段直接报错并指出是哪一行，不用等上线后才发现首页少一张卡。
 
-## 三类内容怎么放
+## 内容怎么放：先选 kind，再选形式
 
-| 类型                | 做法                                                                                                                                                           |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **HTML 演示**       | 放 `src/content/<slug>/`，写成 React + Canvas/SVG。依赖走 npm，构建时打进产物，**不要挂 CDN**                                                                  |
-| **PPT**             | 浏览器打不开 `.pptx`，访问只会触发**下载**。用仓库里的 deck 引擎写成 HTML 幻灯片，或导出 PDF 用浏览器内置查看器。原始 `.pptx` 放仓库存档即可，不作为线上交付物 |
-| **教程**            | 用 MDX 写（`index.mdx`），构建时编译成 HTML。代码块由 shiki 在构建期高亮，产物里没有高亮运行时                                                                 |
-| **整页应用**        | 自带布局的完整 React 应用（如 `mini-claude-code`），入口仍是 `main.tsx`；样式可以自带一套 Tailwind，配置里把 `content` 收窄到该目录即可                        |
-| **现成单文件 HTML** | `meta.json` 写 `"renderer": "static"`，页面放 `public/<dir>/<slug>/index.html`，不经过 React 打包，原样复制进 `dist/`；不想上卡片就加 `"surface": "index"`     |
+先选 `kind` —— 它只决定「进首页哪一组 + URL 前缀」，跟内容形式无关：
+
+| kind       | URL 前缀     | 首页分组   | 适合                                       |
+| ---------- | ------------ | ---------- | ------------------------------------------ |
+| `demo`     | `demos/`     | 交互演示   | 能上手点的演示、工具、交互稿               |
+| `tutorial` | `tutorials/` | 教程       | 一步步教人怎么做                           |
+| `note`     | `notes/`     | 文章与记录 | 讲解文章、排障复盘、讲稿、随笔、一次性页面 |
+
+`note` 组没有条目时首页不会渲染这一组（不会留一个空分组）。
+
+再说形式：
+
+| 类型                | 做法                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **HTML 演示**       | 放 `src/content/<slug>/`，写成 React + Canvas/SVG。依赖走 npm，构建时打进产物，**不要挂 CDN**                                                                                        |
+| **PPT**             | 浏览器打不开 `.pptx`，访问只会触发**下载**。用仓库里的 deck 引擎写成 HTML 幻灯片，或导出 PDF 用浏览器内置查看器。原始 `.pptx` 放仓库存档即可，不作为线上交付物                       |
+| **教程**            | 用 MDX 写（`index.mdx`），构建时编译成 HTML。代码块由 shiki 在构建期高亮，产物里没有高亮运行时                                                                                       |
+| **整页应用**        | 自带布局的完整 React 应用（如 `mini-claude-code`），入口仍是 `main.tsx`；样式可以自带一套 Tailwind，配置里把 `content` 收窄到该目录即可                                              |
+| **现成单文件 HTML** | `meta.json` 写 `"renderer": "static"`，页面放 `public/<dir>/<slug>/index.html`（`<dir>` 由 `kind` 决定），不经过 React 打包，原样复制进 `dist/`；不想上卡片就加 `"surface": "index"` |
 
 `renderer=static` 的页面要求自身零外部请求（内联 CSS/JS），这样它天然就是单文件版 —— `build:single` 会原样复制到 `dist/single/`，并和其他条目一样做外链自检。改动这类条目的内容 = 直接替换那个 HTML 文件，不需要碰构建配置。
 

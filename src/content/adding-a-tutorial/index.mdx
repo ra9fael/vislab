@@ -58,7 +58,7 @@ https://<user>.github.io/<repo>/tutorials/my-first-tutorial/
 
 要点：
 
-- **`kind` 必须是 `tutorial`**，才会进 `tutorials/` 和首页「教程与笔记」分组。写成 `demo` 就跑到 `demos/` 了。
+- **`kind` 决定 URL 前缀和首页分组，与内容是不是教程无关**：`tutorial` → `tutorials/` +「教程」，`demo` → `demos/` +「交互演示」，`note` → `notes/` +「文章与记录」。讲解文章、复盘、讲稿这类不是教程的页面，用 `note` 就好，不用硬塞进 `tutorials/`。
 - `date` 必须是 `YYYY-MM-DD`，而且是真实日期；它决定首页排序（新的在前）。
 - `preview` 写了就必须真的放这个文件，否则构建直接报错。不想放图就删掉这一行。
 - 字段严格校验，**多写一个不认识的字段也会报错**。

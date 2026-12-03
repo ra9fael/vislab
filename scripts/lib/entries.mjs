@@ -8,7 +8,7 @@
  *   - scripts/build-single → 逐条产出单文件 HTML
  *
  * 真源：src/content/<目录>/meta.json
- * 约定：kind 决定公开 URL 的前缀（demo → demos/，tutorial → tutorials/）
+ * 约定：kind 决定公开 URL 的前缀（demo → demos/，tutorial → tutorials/，note → notes/）
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +18,7 @@ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const CONTENT_DIR = join(ROOT, 'src/content');
 
 /** kind → 公开 URL 前缀目录 */
-export const KIND_DIR = { demo: 'demos', tutorial: 'tutorials' };
+export const KIND_DIR = { demo: 'demos', tutorial: 'tutorials', note: 'notes' };
 
 /** 曝光档位：card = 首页卡片 + 索引，index = 只进索引，hidden = 只可直链 */
 const SURFACES = new Set(['card', 'index', 'hidden']);
@@ -30,7 +30,7 @@ function normalizeSurface(value) {
 /**
  * 读取全部条目。按 date 降序、slug 升序排列。
  * @returns {Array<{
- *   slug: string, kind: 'demo' | 'tutorial', dir: string, url: string,
+ *   slug: string, kind: 'demo' | 'tutorial' | 'note', dir: string, url: string,
  *   renderer: 'react' | 'static', title: string, description: string,
  *   tags: string[], date: string, preview: string, featured: boolean,
  *   surface: 'card' | 'index' | 'hidden', lang: string,
@@ -51,7 +51,7 @@ export function readEntries() {
       }
       const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
       const slug = meta.slug ?? d.name;
-      const kind = meta.kind === 'tutorial' ? 'tutorial' : 'demo';
+      const kind = meta.kind === 'tutorial' || meta.kind === 'note' ? meta.kind : 'demo';
       const dir = KIND_DIR[kind];
 
       return {

@@ -1,5 +1,5 @@
 {
-  "kind": "tutorial",
+  "kind": "note",
   "slug": "token-to-cache-billing",
   "title": "从 Token 到缓存：大模型计费原理全解",
   "description": "一次请求的钱到底花在哪：分词、输入与输出计费、上下文缓存的命中与失效，以及为什么换个问法就便宜一半。",
