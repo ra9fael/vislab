@@ -1,0 +1,10 @@
+{
+  "kind": "tutorial",
+  "slug": "git-principles",
+  "title": "Git 原理与使用 · 从对象库到并行贡献",
+  "description": "不背命令：把 Git 还原成「内容寻址对象库 + 提交图」，再推到 worktree 隔离与并行贡献治理。10 组可点击的演示流程、目录、缩放与图表灯箱。",
+  "tags": ["Git", "原理", "worktree", "协作"],
+  "date": "2026-10-07",
+  "preview": "preview.png",
+  "renderer": "react"
+}
