@@ -1,0 +1,10 @@
+{
+  "kind": "note",
+  "slug": "autoparam-driver",
+  "title": "autoparamDriver 架构与策略图解",
+  "description": "参数在记录初始化时按 INP/OUT 字符串动态创建：DeviceAddress、DeviceVariable 与 parameter 的分层，两条读通路的顺序，以及派生与不派生的取舍。5 张内联 SVG，可单独导出。",
+  "tags": ["EPICS", "asyn", "驱动", "架构"],
+  "date": "2026-10-07",
+  "preview": "preview.png",
+  "renderer": "react"
+}

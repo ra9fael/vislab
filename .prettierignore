@@ -13,3 +13,6 @@ coverage/
 playwright-report/
 test-results/
 *.tsbuildinfo
+# 由独立 HTML 迁移生成的正文：prettier 重排 JSX 会改变中文文本的折行位置，
+# 在像素对比里体现为 1px 级差异；正文以浏览器渲染结果为准，不让格式化器改写。
+src/content/*/Content.tsx

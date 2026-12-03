@@ -12,6 +12,7 @@ public/demos.json
 # 由 scripts/gen-shells.mjs 生成的 MPA 入口壳
 /demos/
 /tutorials/
+/notes/
 
 # 重构比对用的基线快照与截图（一次性物料，不入库）
 .baseline/
