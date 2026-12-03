@@ -12,6 +12,7 @@ export default tseslint.config(
       'public/**',
       'demos/**',
       'tutorials/**',
+      'notes/**',
       // 一次性比对物料
       '.baseline/**',
       '.shots/**',

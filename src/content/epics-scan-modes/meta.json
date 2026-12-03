@@ -1,0 +1,10 @@
+{
+  "kind": "note",
+  "slug": "epics-scan-modes",
+  "title": "EPICS 记录扫描机制：I/O Intr 与 Passive",
+  "description": "只讲设计理念与架构，不涉及任何具体设备：Passive/周期扫描是 pull，I/O Intr 是 push。6 张内联 SVG 图解三种扫描方式、订阅退订链路与时间轴盲区，点「下载 SVG」可单独导出矢量图。",
+  "tags": ["EPICS", "扫描", "I/O Intr", "记录"],
+  "date": "2026-10-07",
+  "preview": "preview.png",
+  "renderer": "react"
+}

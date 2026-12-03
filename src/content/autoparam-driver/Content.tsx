@@ -3,7 +3,7 @@
  * 由 autoparamDriver图解.html 迁移而来。
  * 正文是原 HTML 的忠实映射；改内容直接改这里，JSX 之外没有第二份真源。
  */
-import { cp, dl } from './svg-export';
+import { cp, dl } from '@/shared/svg-export';
 
 export function Content() {
   return (

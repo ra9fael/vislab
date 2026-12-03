@@ -1,8 +1,9 @@
 /**
- * 由原页面 <script> 迁移而来：把某张内联 SVG 序列化成独立的 .svg 文件。
+ * 内联 SVG 的导出工具：由原独立页面的 <script> 迁移而来。
  *
  * 与原实现保持一致：补 xmlns，缺 viewBox 时按 getBBox 兜底，
  * 有 viewBox 但没 width/height 时补上（否则某些查看器打开是 0 尺寸）。
+ * 复制带 execCommand 兜底，覆盖非安全上下文（比如 file:// 打开单文件产物）。
  */
 
 function svgSource(id: string): string {

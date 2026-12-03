@@ -1,0 +1,183 @@
+/* 由 EPICS扫描机制_IO-Intr与Passive.html 的 <style> 迁移而来（已作用域化到 .page-root） */
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+}
+.page-root {
+  min-height: 100vh;
+}
+
+.page-root {
+  --ink: #1e293b;
+  --sub: #64748b;
+  --line: #cbd5e1;
+  --blue: #2563eb;
+  --blue-l: #eff6ff;
+  --blue-b: #93c5fd;
+  --orange: #f59e0b;
+  --orange-l: #fff7ed;
+  --orange-b: #fdba74;
+  --green: #059669;
+  --green-l: #ecfdf5;
+  --green-b: #6ee7b7;
+  --red: #dc2626;
+  --red-l: #fef2f2;
+  --red-b: #fca5a5;
+  --purple: #7c3aed;
+  --purple-l: #f5f3ff;
+  --purple-b: #c4b5fd;
+}
+.page-root * {
+  box-sizing: border-box;
+}
+.page-root {
+  margin: 0;
+  padding: 32px 20px 80px;
+  background: #f1f5f9;
+  color: var(--ink);
+  font-family:
+    'WenQuanYi Micro Hei', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  line-height: 1.75;
+}
+.page-root .wrap {
+  max-width: 1060px;
+  margin: 0 auto;
+}
+.page-root h1 {
+  font-size: 26px;
+  margin: 0 0 6px;
+}
+.page-root .lead {
+  color: var(--sub);
+  font-size: 14px;
+  margin: 0 0 26px;
+}
+.page-root h2 {
+  font-size: 19px;
+  margin: 36px 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--blue);
+}
+.page-root h3 {
+  font-size: 15px;
+  margin: 22px 0 8px;
+  color: var(--sub);
+}
+.page-root p {
+  margin: 10px 0;
+}
+.page-root p.note {
+  font-size: 13.5px;
+  color: var(--sub);
+  margin: 8px 0 0;
+}
+.page-root figure {
+  margin: 0 0 24px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 14px 10px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.page-root figcaption {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 0 0 10px;
+  padding-left: 2px;
+}
+.page-root svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+}
+.page-root .bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.page-root button {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #f8fafc;
+  color: var(--ink);
+  cursor: pointer;
+}
+.page-root button:hover {
+  background: #e2e8f0;
+}
+.page-root button.primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.page-root button.primary:hover {
+  background: #1d4ed8;
+}
+.page-root code {
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+.page-root pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+.page-root pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+.page-root table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  margin-top: 10px;
+  background: #fff;
+}
+.page-root th,
+.page-root td {
+  border: 1px solid var(--line);
+  padding: 6px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+.page-root th {
+  background: #f8fafc;
+  font-weight: 600;
+}
+.page-root .box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  background: #fff;
+  margin: 12px 0;
+}
+.page-root .box.warn {
+  background: var(--red-l);
+  border-color: var(--red-b);
+}
+.page-root .box.tip {
+  background: var(--green-l);
+  border-color: var(--green-b);
+}
+.page-root .box.key {
+  background: var(--blue-l);
+  border-color: var(--blue-b);
+}

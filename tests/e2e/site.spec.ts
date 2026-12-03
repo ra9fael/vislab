@@ -19,6 +19,7 @@ const ENTRIES = [
   { path: './notes/token-to-cache-billing/', title: /Token/ },
   { path: './notes/workbuddy-remote-task-freeze/', title: /WorkBuddy/ },
   { path: './notes/autoparam-driver/', title: /autoparamDriver/ },
+  { path: './notes/epics-scan-modes/', title: /EPICS/ },
   { path: './tutorials/winget-pkgs-contribute/', title: /winget/ },
   { path: './tutorials/adding-a-tutorial/', title: /如何开发并发布一篇教程/ },
 ];
