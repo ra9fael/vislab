@@ -1,0 +1,11 @@
+{
+  "kind": "demo",
+  "slug": "warp-colored-tabs",
+  "title": "Warp 彩色标签页 · 配色改进演示",
+  "description": "标签页的激活态不该跟着用户自选的颜色跑：可切换明暗主题、灰度与低亮度的一组交互演示。",
+  "tags": ["终端", "配色", "交互", "演示"],
+  "date": "2026-11-23",
+  "preview": "preview.png",
+  "renderer": "static",
+  "lang": "zh-CN"
+}

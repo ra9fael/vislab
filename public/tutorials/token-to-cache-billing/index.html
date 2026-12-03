@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从 Token 到缓存：大模型计费原理全解</title>
+<style>
+  :root{
+    --bg:#0e1014; --card:#16191f; --card2:#1c2028; --line:#2a2f3a;
+    --txt:#e7eaf0; --sub:#95a0b0; --accent:#4da3ff; --green:#39c07f;
+    --orange:#f2a33c; --red:#ef5f6b; --purple:#a684ff; --yellow:#e8d24a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.75;padding:0 0 90px}
+  .hero{padding:54px 24px 30px;max-width:1000px;margin:0 auto;text-align:center}
+  h1{font-size:30px;margin:0 0 12px;font-weight:800;letter-spacing:.5px}
+  .lead{color:var(--sub);font-size:15px;margin:0 auto;max-width:720px}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+
+  /* 进度导航 */
+  .toc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:22px 0 6px}
+  .toc a{font-size:12.5px;color:var(--sub);text-decoration:none;border:1px solid var(--line);
+    padding:5px 12px;border-radius:20px;transition:.2s}
+  .toc a:hover{color:var(--accent);border-color:var(--accent)}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:28px 28px 22px;margin:24px 0;scroll-margin-top:20px}
+  h2{font-size:20px;margin:0 0 6px;display:flex;align-items:center;gap:11px}
+  .num{display:inline-flex;width:30px;height:30px;border-radius:9px;flex:none;
+    background:var(--accent);color:#08111f;font-weight:800;font-size:15px;
+    align-items:center;justify-content:center}
+  .q{color:var(--sub);font-size:14px;margin:2px 0 18px}
+  h3{font-size:15px;margin:20px 0 6px;color:var(--purple)}
+  p{font-size:14.5px;margin:10px 0}
+  .hl{color:var(--accent);font-weight:600}
+  .hg{color:var(--green);font-weight:600}
+  .ho{color:var(--orange);font-weight:600}
+  .hr{color:var(--red);font-weight:600}
+  .hp{color:var(--purple);font-weight:600}
+
+  svg{width:100%;height:auto;display:block;margin:16px 0;background:var(--card2);
+    border:1px solid var(--line);border-radius:12px}
+  svg text{font-family:inherit}
+  .caption{color:var(--sub);font-size:12.5px;text-align:center;margin:-8px 0 8px}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:var(--card2);color:var(--accent)}
+
+  .note{background:#182130;border-left:3px solid var(--accent);
+    padding:11px 15px;border-radius:0 8px 8px 0;margin:15px 0;font-size:13.5px}
+  .warn{background:#2a1d20;border-left:3px solid var(--red)}
+  .good{background:#16241c;border-left:3px solid var(--green)}
+  .note b{color:var(--txt)}
+
+  /* tokenizer 交互 */
+  .tok-demo{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0;min-height:40px;align-items:center}
+  .tok{border-radius:7px;padding:6px 11px;font-size:13px;cursor:default;
+    border:1px solid var(--line);transition:.15s;user-select:none}
+  .tok:hover{transform:translateY(-2px)}
+  .tok small{display:block;font-size:9px;opacity:.7;margin-top:1px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+  .controls button{background:var(--accent);color:#08111f;border:none;border-radius:8px;
+    padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer}
+  .controls button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .controls input{background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    border-radius:8px;padding:8px 12px;font-size:13px;min-width:220px}
+  .stat{font-size:12.5px;color:var(--sub);margin-left:auto}
+  .stat b{color:var(--green);font-size:15px}
+
+  /* 输入组成堆叠条 */
+  .stack{display:flex;height:38px;border-radius:8px;overflow:hidden;margin:14px 0 6px;font-size:11px}
+  .stack div{display:flex;align-items:center;justify-content:center;color:#0b0d11;
+    font-weight:600;white-space:nowrap;overflow:hidden}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--sub);margin-top:6px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* 成本计算器 */
+  .calc label{font-size:12.5px;color:var(--sub);display:block;margin:8px 0 3px}
+  .calc input[type=range]{width:100%}
+  .calc .row{display:flex;gap:14px;flex-wrap:wrap}
+  .calc .col{flex:1;min-width:200px}
+  .bignum{font-size:22px;font-weight:800;color:var(--green)}
+  .bar-wrap{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
+  .bar-line{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:12.5px}
+  .bar-line .lab{width:96px;flex:none;color:var(--sub)}
+  .bar-line .track{flex:1;background:#0d1015;border-radius:5px;height:20px;overflow:hidden}
+  .bar-line .fill{height:100%;border-radius:5px;display:flex;align-items:center;
+    justify-content:flex-end;padding-right:7px;font-size:10.5px;color:#08111f;font-weight:700}
+
+  footer{text-align:center;color:var(--sub);font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>从 Token 到缓存：大模型计费原理全解</h1>
+  <p class="lead">一条主线贯穿：Token 是什么 → 怎么被切出来 → 一次请求到底送进去什么 → 模型怎么算 → 为什么输出贵、输入能便宜。可交互，含分词演示、输入成本计算器与流程图。</p>
+  <nav class="toc">
+    <a href="#s1">① Token 是什么</a>
+    <a href="#s2">② Tokenizer 分词</a>
+    <a href="#s3">③ Agent 输入组成</a>
+    <a href="#s4">④ 前向计算</a>
+    <a href="#s5">⑤ KV 中间状态</a>
+    <a href="#s6">⑥ Prefill / Decode</a>
+    <a href="#s7">⑦ Prompt Cache</a>
+    <a href="#s8">⑧ 命中与计费</a>
+  </nav>
+</div>
+
+<div class="wrap">
+
+<!-- ============ 1 ============ -->
+<section id="s1">
+  <h2><span class="num">1</span>Token 到底是什么</h2>
+  <p class="q">一句话：Token 是模型眼里的“字”，但不是你以为的字，而是模型自己切出来的最小处理单位。</p>
+  <p>模型不直接读“字”或“词”，它把文本切成一串小块，每块就是一个 token，再映射成一个整数 ID 送进网络。一个 token 可能是：</p>
+  <p>
+    <span class="hl">一个汉字</span>（中文常接近一字一 token，生僻字/中英混排会更碎）、
+    <span class="hl">一个常见英文单词</span>（如 apple），或只是<span class="hl">单词的一部分</span>（如 un / believ / able）、
+    <span class="hl">数字、标点、空格组合</span>，或代码里的关键字、变量名片段。
+  </p>
+  <div class="note">Token 之于大模型，就像<b>像素</b>之于图片处理器——不管喂进来的是中文、英文、代码还是 JSON，进来统一变成 token 序列。所以“一百万 token = 一百万汉字”是错的：同样内容，中文通常比英文多费 1.5~2 倍 token，不同模型分词器切法也不同。</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+  <h2><span class="num">2</span>Tokenizer：token 是怎么被切出来的</h2>
+  <p class="q">分词器（tokenizer）按训练时学到的词表，用 BPE 等算法把文本切成 token。下面可以自己输入试试。</p>
+
+  <div class="controls">
+    <button onclick="tokenize()">分词 ▶</button>
+    <button class="ghost" onclick="loadDemo(0)">中英混排</button>
+    <button class="ghost" onclick="loadDemo(1)">纯英文</button>
+    <button class="ghost" onclick="loadDemo(2)">代码</button>
+    <input id="tokInput" value="今天天气真好，let's code an AI agent." />
+    <span class="stat">token 数 ≈ <b id="tokCount">0</b></span>
+  </div>
+  <div class="tok-demo" id="tokDemo"></div>
+  <p class="caption">演示用启发式规则模拟 BPE 切分，仅示意切分逻辑；实际 token 数与各模型词表相关。</p>
+
+  <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg">
+    <text x="20" y="24" fill="#95a0b0" font-size="13">同一句话，不同模型词表切法不同 → token 数不同</text>
+    <text x="20" y="52" fill="#39c07f" font-size="12">模型 A</text>
+    <g font-size="11" text-anchor="middle">
+      <rect x="80" y="38" width="52" height="24" rx="5" fill="#39c07f" opacity="0.6"/><text x="106" y="53" fill="#08170f">un</text>
+      <rect x="138" y="38" width="70" height="24" rx="5" fill="#39c07f" opacity="0.6"/><text x="173" y="53" fill="#08170f">believ</text>
+      <rect x="214" y="38" width="52" height="24" rx="5" fill="#39c07f" opacity="0.6"/><text x="240" y="53" fill="#08170f">able</text>
+    </g>
+    <text x="20" y="112" fill="#f2a33c" font-size="12">模型 B</text>
+    <g font-size="11" text-anchor="middle">
+      <rect x="80" y="98" width="90" height="24" rx="5" fill="#f2a33c" opacity="0.6"/><text x="125" y="113" fill="#1a1206">unbeliev</text>
+      <rect x="176" y="98" width="46" height="24" rx="5" fill="#f2a33c" opacity="0.6"/><text x="199" y="113" fill="#1a1206">able</text>
+    </g>
+    <text x="20" y="168" fill="#a684ff" font-size="12">中文</text>
+    <g font-size="11" text-anchor="middle">
+      <rect x="80" y="154" width="34" height="24" rx="5" fill="#a684ff" opacity="0.6"/><text x="97" y="169" fill="#0b0811">今</text>
+      <rect x="118" y="154" width="34" height="24" rx="5" fill="#a684ff" opacity="0.6"/><text x="135" y="169" fill="#0b0811">天</text>
+      <rect x="156" y="154" width="34" height="24" rx="5" fill="#a684ff" opacity="0.6"/><text x="173" y="169" fill="#0b0811">真</text>
+      <rect x="194" y="154" width="34" height="24" rx="5" fill="#a684ff" opacity="0.6"/><text x="211" y="169" fill="#0b0811">好</text>
+    </g>
+    <text x="300" y="120" fill="#95a0b0" font-size="11">→ 计费、上下文长度都按各自 token 数算，</text>
+    <text x="300" y="138" fill="#95a0b0" font-size="11">   所以跨模型不能直接比 token 数。</text>
+  </svg>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s3">
+  <h2><span class="num">3</span>一次 Agent 请求，输入到底由什么组成</h2>
+  <p class="q">你以为“输入 = 你打的那句话”，其实远远不止。真正送进模型的是一大坨。</p>
+  <p>一次 Agent 请求的输入 = 系统提示词 + 工具定义 + 对话历史 + RAG 文档 + 本轮提问。拖动下面的滑块，看成本构成怎么变：</p>
+
+  <div class="calc">
+    <div class="row">
+      <div class="col">
+        <label>系统提示词：<span id="v_sys">800</span> tok</label>
+        <input type="range" min="0" max="3000" value="800" id="r_sys" oninput="recalc()">
+        <label>工具定义（JSON Schema）：<span id="v_tool">1200</span> tok</label>
+        <input type="range" min="0" max="4000" value="1200" id="r_tool" oninput="recalc()">
+        <label>对话历史：<span id="v_hist">1500</span> tok</label>
+        <input type="range" min="0" max="6000" value="1500" id="r_hist" oninput="recalc()">
+      </div>
+      <div class="col">
+        <label>RAG 检索文档：<span id="v_rag">2000</span> tok</label>
+        <input type="range" min="0" max="8000" value="2000" id="r_rag" oninput="recalc()">
+        <label>本轮用户提问：<span id="v_q">50</span> tok</label>
+        <input type="range" min="0" max="500" value="50" id="r_q" oninput="recalc()">
+        <label>输出长度：<span id="v_out">500</span> tok</label>
+        <input type="range" min="0" max="2000" value="500" id="r_out" oninput="recalc()">
+      </div>
+    </div>
+    <div class="bar-wrap">
+      <div class="stack" id="stackBar"></div>
+      <div class="legend" id="stackLegend"></div>
+      <p style="margin:12px 0 4px;font-size:13px">
+        输入合计 <span class="hp" id="inTotal">0</span> tok ｜ 输出 <span class="ho" id="outTotal">0</span> tok ｜
+        估算相对费用 <span class="bignum" id="costEst">0</span>
+      </p>
+      <div id="costBars"></div>
+      <p class="caption">计价假设：输入 1×、输出 5×、缓存命中的前缀 0.1×（量级参考，各家不同）。注意你真正的“提问”在整坨输入里往往只占零头。</p>
+    </div>
+  </div>
+
+  <div class="note warn">多轮对话每轮都要把前面的问答<b>全部重发</b>一遍，所以历史越长越贵；工具挂多了，JSON Schema 轻松吃掉一两千 token。这也是为什么“限制上下文 / 裁剪历史”是重要的省钱手段。</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+  <h2><span class="num">4</span>什么是“前向计算”</h2>
+  <p class="q">把一串 token 从模型第一层喂到最后一层、算出下一个 token 概率的全过程，叫一次前向（forward pass）。</p>
+  <p>模型是一摞 <span class="hp">Transformer 层</span>堆起来的。每个 token 带着自己的向量，从上往下穿过每一层，每过一层就被“加工”一次（自注意力 + 前馈网络），越往下语义越丰富。整条数据流从上走到下、不回头，就叫<span class="hl">前向计算</span>。（训练时才会有反向传播更新参数，推理只用前向。）</p>
+
+  <svg viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg">
+    <text x="70" y="28" fill="#95a0b0" font-size="13">输入 token 序列</text>
+    <rect x="20" y="40" width="70" height="30" rx="6" fill="#4da3ff" opacity="0.85"/>
+    <rect x="100" y="40" width="70" height="30" rx="6" fill="#4da3ff" opacity="0.85"/>
+    <rect x="180" y="40" width="70" height="30" rx="6" fill="#4da3ff" opacity="0.85"/>
+    <rect x="260" y="40" width="70" height="30" rx="6" fill="#4da3ff" opacity="0.85"/>
+    <text x="55" y="60" fill="#08111f" font-size="13" text-anchor="middle">今</text>
+    <text x="135" y="60" fill="#08111f" font-size="13" text-anchor="middle">天</text>
+    <text x="215" y="60" fill="#08111f" font-size="13" text-anchor="middle">天</text>
+    <text x="295" y="60" fill="#08111f" font-size="13" text-anchor="middle">气</text>
+    <rect x="60" y="100" width="600" height="34" rx="6" fill="#a684ff" opacity="0.75"/>
+    <text x="360" y="121" fill="#0b0811" text-anchor="middle" font-size="13">Transformer 第 1 层（自注意力 + 前馈网络）</text>
+    <rect x="60" y="146" width="600" height="34" rx="6" fill="#a684ff" opacity="0.6"/>
+    <text x="360" y="167" fill="#0b0811" text-anchor="middle" font-size="13">Transformer 第 2 层 …</text>
+    <rect x="60" y="192" width="600" height="34" rx="6" fill="#a684ff" opacity="0.45"/>
+    <text x="360" y="213" fill="#0b0811" text-anchor="middle" font-size="13">… 第 N 层</text>
+    <g stroke="#95a0b0" stroke-width="1.5" fill="none">
+      <path d="M135 70 L135 100 M295 70 L295 100"/>
+      <path d="M360 134 L360 146 M360 180 L360 192 M360 226 L360 250"/>
+    </g>
+    <rect x="230" y="252" width="300" height="34" rx="6" fill="#39c07f" opacity="0.85"/>
+    <text x="380" y="273" fill="#08170f" text-anchor="middle" font-size="13">预测下一个 token 的概率分布 → “真”</text>
+    <text x="380" y="308" fill="#95a0b0" font-size="12" text-anchor="middle">数据流只从上往下走一遍 = 一次前向计算</text>
+  </svg>
+  <p class="caption">图：一次前向 = 所有 token 穿过所有层，最终预测下一个 token</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+  <h2><span class="num">5</span>“中间状态”到底是什么——就是 KV</h2>
+  <p class="q">为什么生成下一个字时要“依赖前面所有 token 的中间状态”？这个状态具体存在哪？</p>
+  <p>自注意力里，每个 token 会算出三个向量：<span class="hl">Q（我要找什么）</span>、<span class="hg">K（我是谁的标签）</span>、<span class="ho">V（我携带的内容）</span>。生成新 token 时，拿新 token 的 Q，去和前面所有 token 的 <strong>K</strong> 比对算出注意力权重，再把对应的 <strong>V</strong> 加权求和。</p>
+  <p>所以前面每个 token 的 <span class="hg">K</span> 和 <span class="ho">V</span>，就是所谓的<span class="hp">“中间状态”</span>，算过一次就存进显存，叫 <strong>KV Cache</strong>。没有它，每生成一个新字都要把前面所有字重算一遍 K、V。</p>
+
+  <svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+    <text x="20" y="24" fill="#95a0b0" font-size="13">生成第 5 个 token「真」时，只需它的 Q 去问前面已存好的 K/V</text>
+    <text x="55" y="50" fill="#39c07f" font-size="12" text-anchor="middle">KV Cache（已存）</text>
+    <rect x="20" y="60" width="70" height="40" rx="6" fill="#39c07f" opacity="0.5"/><text x="55" y="78" fill="#08170f" font-size="12" text-anchor="middle">今 K/V</text><text x="55" y="92" fill="#08170f" font-size="9" text-anchor="middle">层1..N</text>
+    <rect x="20" y="106" width="70" height="40" rx="6" fill="#39c07f" opacity="0.5"/><text x="55" y="130" fill="#08170f" font-size="12" text-anchor="middle">天 K/V</text>
+    <rect x="20" y="152" width="70" height="40" rx="6" fill="#39c07f" opacity="0.5"/><text x="55" y="176" fill="#08170f" font-size="12" text-anchor="middle">天 K/V</text>
+    <rect x="20" y="198" width="70" height="40" rx="6" fill="#39c07f" opacity="0.5"/><text x="55" y="222" fill="#08170f" font-size="12" text-anchor="middle">气 K/V</text>
+    <rect x="300" y="148" width="90" height="40" rx="6" fill="#4da3ff"/>
+    <text x="345" y="166" fill="#08111f" font-size="13" text-anchor="middle">真 (Q)</text>
+    <text x="345" y="180" fill="#08111f" font-size="9" text-anchor="middle">新 token</text>
+    <g stroke="#f2a33c" stroke-width="1.4" fill="none" opacity="0.8">
+      <path d="M300 168 L95 80"/><path d="M300 168 L95 126"/><path d="M300 168 L95 172"/><path d="M300 168 L95 218"/>
+    </g>
+    <text x="200" y="128" fill="#f2a33c" font-size="11">Q·K 算权重</text>
+    <rect x="500" y="148" width="230" height="40" rx="6" fill="#a684ff" opacity="0.7"/>
+    <text x="615" y="172" fill="#0b0811" font-size="12" text-anchor="middle">加权求和 V → 得到「真」的表征</text>
+    <path d="M390 168 L500 168" stroke="#95a0b0" stroke-width="1.5" fill="none"/>
+    <text x="345" y="252" fill="#39c07f" font-size="11" text-anchor="middle">只算新 token，旧 K/V 直接复用（O(n)）</text>
+    <text x="345" y="270" fill="#ef5f6b" font-size="11" text-anchor="middle">没有 KV Cache：每步重算全部 K/V，退化成 O(n²)</text>
+  </svg>
+  <p class="caption">图：KV Cache 就是“前面每个 token 的 K、V”存下来，供后续 token 查阅</p>
+  <div class="note">记住主线：<b>中间状态 = KV</b>。Prefill、Decode、Prompt Cache 全是在“算 KV”和“复用 KV”上做文章。</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+  <h2><span class="num">6</span>Prefill vs Decode：矛盾在这里解开</h2>
+  <p class="q">同一个前向，处理输入叫 prefill，生成输出叫 decode，两者跑法完全不同。这也是“为什么输出比输入贵”的根源。</p>
+  <table>
+    <tr><th>对比</th><th>Prefill（处理输入）</th><th>Decode（生成输出）</th></tr>
+    <tr><td>一次处理几个 token</td><td>整段输入一次性并行喂入</td><td>每次只能 1 个</td></tr>
+    <tr><td>能否并行</td><td class="hg">能，矩阵×矩阵，GPU 吃满</td><td class="hr">不能，矩阵×向量，串行</td></tr>
+    <tr><td>GPU 瓶颈</td><td>算力受限（compute-bound）</td><td>显存带宽受限（memory-bound）</td></tr>
+    <tr><td>单位 token 成本</td><td class="hg">低</td><td class="hr">高（约输入 2~5 倍）</td></tr>
+    <tr><td>绝对计算量（长文时）</td><td class="ho">很大且可复用</td><td>随输出长度线性累加</td></tr>
+  </table>
+
+  <svg viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg">
+    <text x="20" y="26" fill="#39c07f" font-size="14">Prefill：所有输入 token 一个时间步并行算完</text>
+    <rect x="20" y="38" width="42" height="26" rx="5" fill="#4da3ff"/><rect x="70" y="38" width="42" height="26" rx="5" fill="#4da3ff"/><rect x="120" y="38" width="42" height="26" rx="5" fill="#4da3ff"/><rect x="170" y="38" width="42" height="26" rx="5" fill="#4da3ff"/><rect x="220" y="38" width="42" height="26" rx="5" fill="#4da3ff"/><rect x="270" y="38" width="42" height="26" rx="5" fill="#4da3ff"/>
+    <rect x="20" y="72" width="292" height="24" rx="5" fill="#39c07f" opacity="0.55"/>
+    <text x="166" y="88" fill="#08170f" font-size="12" text-anchor="middle">1 次前向 → 整段 KV 全部就位</text>
+    <text x="330" y="88" fill="#95a0b0" font-size="11">GPU 利用率 ██████████ 高</text>
+
+    <text x="20" y="140" fill="#ef5f6b" font-size="14">Decode：一个 token 一个时间步，串着来</text>
+    <rect x="20" y="152" width="42" height="24" rx="5" fill="#f2a33c"/><text x="41" y="168" fill="#1a1206" font-size="12" text-anchor="middle">真</text>
+    <rect x="80" y="152" width="42" height="24" rx="5" fill="#f2a33c"/><text x="101" y="168" fill="#1a1206" font-size="12" text-anchor="middle">好</text>
+    <rect x="140" y="152" width="42" height="24" rx="5" fill="#f2a33c"/><text x="161" y="168" fill="#1a1206" font-size="12" text-anchor="middle">啊</text>
+    <rect x="200" y="152" width="42" height="24" rx="5" fill="#f2a33c"/><text x="221" y="168" fill="#1a1206" font-size="12" text-anchor="middle">！</text>
+    <rect x="260" y="152" width="42" height="24" rx="5" fill="#f2a33c" opacity="0.4"/><text x="281" y="168" fill="#1a1206" font-size="12" text-anchor="middle">…</text>
+    <g stroke="#95a0b0" stroke-width="1" fill="none" stroke-dasharray="3 3">
+      <path d="M62 164 L80 164 M122 164 L140 164 M182 164 L200 164 M242 164 L260 164"/>
+    </g>
+    <g font-size="10" fill="#95a0b0" text-anchor="middle">
+      <text x="41" y="192">第1步</text><text x="101" y="192">第2步</text><text x="161" y="192">第3步</text><text x="221" y="192">第4步</text><text x="281" y="192">…</text>
+    </g>
+    <text x="330" y="166" fill="#95a0b0" font-size="11">每步都搬一遍全部权重</text>
+    <text x="330" y="182" fill="#95a0b0" font-size="11">GPU 利用率 ███░░░░░░░ 低</text>
+    <text x="20" y="226" fill="#ef5f6b" font-size="12">生成 500 token = 串行走 500 步，权重被反复读取 500 次 → 单位成本最高</text>
+
+    <rect x="20" y="246" width="700" height="68" rx="8" fill="#182130" stroke="#4da3ff"/>
+    <text x="34" y="268" fill="#4da3ff" font-size="12">💡 消歧：</text>
+    <text x="110" y="268" fill="#e7eaf0" font-size="12">「decode 单位成本最高」→ 决定输出单价贵；</text>
+    <text x="110" y="286" fill="#e7eaf0" font-size="12">「prefill 绝对量大且可复用」→ 决定缓存盯上它。两句话量的是不同维度，不冲突。</text>
+  </svg>
+  <p class="caption">图：Prefill 并行（便宜/快），Decode 串行（贵/慢）</p>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s7">
+  <h2><span class="num">7</span>Prompt Cache：命中为什么省那么多</h2>
+  <p class="q">它省的就是 prefill 里“重复算 KV”的那份绝对开销，不是让 decode 变便宜。</p>
+  <p>把稳定前缀（系统提示词、工具定义、固定文档…）第一次 prefill 得到的 KV 存进显存，下次遇到<span class="hg">逐 token 完全一致的前缀</span>就直接把 KV 捞出来用，只对新增部分做注意力。<span class="hl">读取 KV ≈ 搬内存，比重算 KV 便宜一个数量级</span>，所以命中单价能砍到 1/10 甚至更低。正确的组织顺序是：<span class="hp">稳定的放最前，动态的（时间戳/随机ID/本轮问题）放最后</span>。</p>
+
+  <svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+    <text x="20" y="24" fill="#39c07f" font-size="13">✅ 命中：前缀逐 token 完全一致</text>
+    <rect x="20" y="34" width="300" height="26" rx="5" fill="#39c07f" opacity="0.55"/>
+    <text x="170" y="51" fill="#08170f" font-size="11" text-anchor="middle">[系统提示+工具定义+文档] 命中缓存 0.1×</text>
+    <rect x="20" y="64" width="90" height="26" rx="5" fill="#f2a33c"/>
+    <text x="65" y="81" fill="#1a1206" font-size="11" text-anchor="middle">本轮新问句</text>
+    <text x="330" y="60" fill="#95a0b0" font-size="11">只 prefill 新的一小段</text>
+
+    <text x="20" y="130" fill="#ef5f6b" font-size="13">❌ 未命中：开头多一个空格 / 时间戳 / 改一个字 → 后面全废</text>
+    <rect x="20" y="142" width="70" height="26" rx="5" fill="#ef5f6b" opacity="0.7"/>
+    <text x="55" y="159" fill="#1a0a0c" font-size="10" text-anchor="middle">" 2026…"</text>
+    <rect x="96" y="142" width="300" height="26" rx="5" fill="#4da3ff" opacity="0.35" stroke-dasharray="4 3" stroke="#ef5f6b"/>
+    <text x="246" y="159" fill="#e7eaf0" font-size="10" text-anchor="middle">同样的文档也匹配不上，整段重算 1×</text>
+    <text x="410" y="140" fill="#ef5f6b" font-size="11">前缀一旦失配，其后全部作废</text>
+    <text x="410" y="158" fill="#ef5f6b" font-size="11">从头重新 prefill</text>
+
+    <text x="20" y="205" fill="#95a0b0" font-size="12">同一段前缀的相对单价：</text>
+    <rect x="20" y="216" width="150" height="26" rx="5" fill="#39c07f"/><text x="95" y="233" fill="#08170f" font-size="11" text-anchor="middle">缓存命中 0.1×</text>
+    <rect x="185" y="216" width="150" height="26" rx="5" fill="#4da3ff"/><text x="260" y="233" fill="#08111f" font-size="11" text-anchor="middle">普通输入 1×</text>
+    <rect x="350" y="216" width="150" height="26" rx="5" fill="#f2a33c"/><text x="425" y="233" fill="#1a1206" font-size="11" text-anchor="middle">缓存写入 1.25~2×</text>
+    <rect x="515" y="216" width="150" height="26" rx="5" fill="#ef5f6b"/><text x="590" y="233" fill="#1a0a0c" font-size="11" text-anchor="middle">输出 5×</text>
+    <text x="20" y="266" fill="#95a0b0" font-size="11">缓存写入那次是加价的 → 只复用一次几乎不赚，复用十次以上才真省</text>
+    <text x="20" y="284" fill="#39c07f" font-size="11">口诀：稳定的放最前，动态的（时间戳/随机ID/本轮问题）放最后</text>
+  </svg>
+  <p class="caption">图：命中省掉 prefill 的重复 KV 计算；前缀失配则整段重算</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s8">
+  <h2><span class="num">8</span>命中条件、不命中场景与计费</h2>
+  <p class="q">核心规则一句话：从第一个 token 开始，前缀逐 token 完全一致（字节级匹配），才算命中。</p>
+
+  <h3>✅ 命中需要满足</h3>
+  <p>
+    <span class="pill">① 前缀完全一样</span>系统提示词、工具定义、历史、格式要求，从开头到断点一字不差；
+    <span class="pill">② 顺序/位置/字段一致</span>JSON 字段顺序调换了都会失配；
+    <span class="pill">③ 在有效期内</span>OpenAI 约 5~60 分钟，Anthropic 分 5 分钟 / 1 小时两档；
+    <span class="pill">④ 只追加不修改</span>末尾追加有效，改中间或开头后面全废。
+  </p>
+
+  <h3>❌ 常见不命中</h3>
+  <table>
+    <tr><th>场景</th><th>为什么失效</th></tr>
+    <tr><td>开头塞了时间戳 / request_id / 用户状态</td><td>最前面一变，后面几千 token 相同也全废</td></tr>
+    <tr><td>改了 system prompt 一个字、空格、标点</td><td>整段缓存作废</td></tr>
+    <tr><td>工具定义顺序变了 / 增减工具</td><td>前缀失配</td></tr>
+    <tr><td>超过缓存有效期再来</td><td>缓存已过期</td></tr>
+    <tr><td>换了模型 / API key 组织 / 区域</td><td>缓存不跨这些边界</td></tr>
+    <tr><td>前缀太短</td><td>各家有最小 token 门槛，太短不缓存</td></tr>
+  </table>
+
+  <div class="note good">💡 实测对比：150 token 前缀，末尾追加内容命中率近 100%；改中间一个词只命中前 33%；开头多一个空格或换一个字，命中率直接归零。命中除了省钱，还显著降低首字延迟（TTFT）——长 prompt 下体验差距比价格差距更明显。</div>
+
+  <div class="note">🎯 <b>一句话总纲</b>：Token 是模型的像素 → tokenizer 决定怎么切、切多少 → 一次 Agent 请求真正送进去的是系统提示+工具+历史+文档+提问 → 前向把它们算一遍 → 中间状态就是 KV → Prefill 并行便宜、Decode 串行最贵（决定输出定价）→ Prompt Cache 把 prefill 重复算 KV 换成读 KV，前缀逐 token 一致才命中，所以命中就便宜。</div>
+</section>
+
+<footer>从 Token 到缓存 · 大模型计费原理全解 · 单价与有效期为量级参考，实际以各平台最新官方计费为准</footer>
+
+</div>
+
+<script>
+/* ---------- Tokenizer 演示（启发式，仅示意） ---------- */
+const demos = [
+  "今天天气真好，let's code an AI agent.",
+  "The unbelievable transformer tokenizer.",
+  "def forward(x): return model.generate(x)"
+];
+const palette = ["#4da3ff","#39c07f","#f2a33c","#a684ff","#ef5f6b","#e8d24a"];
+function loadDemo(i){ document.getElementById('tokInput').value = demos[i]; tokenize(); }
+function tokenize(){
+  const text = document.getElementById('tokInput').value;
+  const box = document.getElementById('tokDemo');
+  box.innerHTML = '';
+  if(!text){ document.getElementById('tokCount').textContent = 0; return; }
+  // 启发式：中文逐字，英文按单词再偶尔拆后缀，标点/空格单独
+  const tokens = [];
+  let buf = '';
+  const flushEn = ()=>{
+    if(!buf) return;
+    // 模拟 BPE：长单词拆成 2 段
+    if(buf.length > 5 && /^[A-Za-z]+$/.test(buf)){
+      const mid = Math.max(2, buf.length-3);
+      tokens.push(buf.slice(0,mid)); tokens.push(buf.slice(mid));
+    } else tokens.push(buf);
+    buf='';
+  };
+  for(const ch of text){
+    if(/[\u4e00-\u9fa5]/.test(ch)){ flushEn(); tokens.push(ch); }
+    else if(/[A-Za-z']/.test(ch)){ buf+=ch; }
+    else if(/\s/.test(ch)){ flushEn(); tokens.push(ch===' '?'␣':ch); }
+    else { flushEn(); tokens.push(ch); }
+  }
+  flushEn();
+  tokens.forEach((t,idx)=>{
+    const el = document.createElement('span');
+    el.className='tok';
+    el.style.background = palette[idx%palette.length]+'33';
+    el.style.borderColor = palette[idx%palette.length];
+    el.innerHTML = t + '<small>'+idx+'</small>';
+    box.appendChild(el);
+  });
+  document.getElementById('tokCount').textContent = tokens.length;
+}
+document.getElementById('tokInput').addEventListener('input', tokenize);
+
+/* ---------- Agent 输入组成 + 成本计算器 ---------- */
+const parts = [
+  {id:'sys',  name:'系统提示词',   color:'#4da3ff', price:1},
+  {id:'tool', name:'工具定义',     color:'#a684ff', price:1},
+  {id:'hist', name:'对话历史',     color:'#f2a33c', price:1},
+  {id:'rag',  name:'RAG 文档',     color:'#39c07f', price:1},
+  {id:'q',    name:'本轮提问',     color:'#e8d24a', price:1},
+];
+function recalc(){
+  let inSum = 0;
+  const seg = [], leg = [];
+  parts.forEach(p=>{
+    const v = +document.getElementById('r_'+p.id).value;
+    document.getElementById('v_'+p.id).textContent = v;
+    inSum += v;
+    if(v>0){
+      const pct = 0; // 下面统一算
+      seg.push({p, v});
+    }
+  });
+  const out = +document.getElementById('r_out').value;
+  document.getElementById('v_out').textContent = out;
+
+  // 堆叠条
+  const total = inSum || 1;
+  let acc = 0;
+  const stackHtml = seg.map(s=>{
+    const w = s.v/total*100;
+    const el = `<div style="width:${w}%;background:${s.p.color}">${w>9?s.p.name:''}</div>`;
+    return el;
+  }).join('');
+  document.getElementById('stackBar').innerHTML = stackHtml;
+  document.getElementById('stackLegend').innerHTML = parts.map(p=>`<span><i style="background:${p.color}"></i>${p.name}</span>`).join('');
+
+  document.getElementById('inTotal').textContent = inSum.toLocaleString();
+  document.getElementById('outTotal').textContent = out.toLocaleString();
+
+  // 费用：输入1x，输出5x
+  const costIn = inSum * 1;
+  const costOut = out * 5;
+  // 假设其中稳定前缀(系统+工具+文档)可缓存命中0.1x
+  const cacheable = (+document.getElementById('r_sys').value + +document.getElementById('r_tool').value + +document.getElementById('r_rag').value);
+  const costHit = cacheable * 0.1 + (inSum - cacheable) * 1; // 命中场景输入部分
+  const costNoCache = costIn;
+  const totalNoCache = costNoCache + costOut;
+  const totalHit = costHit + costOut;
+  document.getElementById('costEst').textContent = totalHit.toLocaleString();
+
+  const max = Math.max(totalNoCache, 1);
+  document.getElementById('costBars').innerHTML = `
+    <div class="bar-line"><span class="lab">无缓存</span><div class="track"><div class="fill" style="width:${totalNoCache/max*100}%;background:#ef5f6b">${totalNoCache.toLocaleString()}</div></div></div>
+    <div class="bar-line"><span class="lab">命中缓存</span><div class="track"><div class="fill" style="width:${totalHit/max*100}%;background:#39c07f">${totalHit.toLocaleString()}</div></div></div>
+    <div class="bar-line"><span class="lab">其中输出</span><div class="track"><div class="fill" style="width:${costOut/max*100}%;background:#f2a33c">${costOut.toLocaleString()}</div></div></div>
+  `;
+}
+window.addEventListener('load', ()=>{ tokenize(); recalc(); });
+</script>
+</body>
+</html>

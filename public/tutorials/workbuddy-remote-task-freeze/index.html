@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkBuddy 远程任务列表卡死 — 排障复盘</title>
+<style>
+  :root{
+    --ink:#16283f;          /* 主文字 深蓝墨 */
+    --ink-soft:#4a6076;     /* 次级文字 */
+    --paper:#f4f1ea;        /* 米白纸张 */
+    --card:#ffffff;
+    --line:#d9d4c9;
+    --accent:#c8452d;       /* 朱红 强调/失败 */
+    --teal:#1f7a8c;         /* 青 成功/正确 */
+    --gold:#b8860b;         /* 暗金 提示 */
+    --navy:#12304f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:#e6e2da;color:var(--ink);
+    overflow:hidden;
+  }
+  #deck{position:relative;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+  .slide{
+    position:absolute;width:min(1280px,94vw);height:min(720px,90vh);
+    background:var(--paper);
+    border:1px solid var(--line);
+    box-shadow:0 14px 40px rgba(20,40,60,.16);
+    padding:52px 66px 46px;
+    display:none;flex-direction:column;overflow:hidden;
+  }
+  .slide.active{display:flex;animation:fade .28s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* 顶部进度条 */
+  #progress{position:fixed;top:0;left:0;height:4px;background:var(--accent);width:0;z-index:99;transition:width .3s}
+  #counter{position:fixed;right:22px;bottom:18px;font-size:13px;color:var(--ink-soft);letter-spacing:1px;z-index:99}
+  .hint{position:fixed;left:22px;bottom:18px;font-size:12px;color:#8b96a3;z-index:99}
+
+  /* 通用文字层 */
+  .kicker{font-size:12px;letter-spacing:3px;color:var(--accent);font-weight:700;text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:50px;line-height:1.15;letter-spacing:-1px;color:var(--navy)}
+  h2{font-size:34px;line-height:1.2;color:var(--navy);margin-bottom:6px}
+  .sub{font-size:16px;color:var(--ink-soft);margin-top:8px;line-height:1.6}
+  .rule{height:3px;width:64px;background:var(--accent);margin:18px 0 26px}
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px}
+
+  /* 卡片 */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;flex:1;min-height:0}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);padding:22px 24px;display:flex;flex-direction:column;gap:10px}
+  .card.ok{border-left-color:var(--teal)}
+  .card.note{border-left-color:var(--gold)}
+  .card h3{font-size:19px;color:var(--navy)}
+  .card p,.card li{font-size:15px;line-height:1.65;color:var(--ink-soft)}
+  .card ul{padding-left:20px}
+  .tag{display:inline-block;font-size:11px;letter-spacing:1px;padding:3px 9px;border:1px solid currentColor;font-weight:700}
+  .tag.bad{color:var(--accent)} .tag.good{color:var(--teal)} .tag.warn{color:var(--gold)}
+
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{background:var(--navy);color:#fff;text-align:left;padding:12px 16px;font-weight:600;letter-spacing:.5px}
+  td{padding:13px 16px;border-bottom:1px solid var(--line);background:#fff;line-height:1.5}
+  tr:last-child td{border-bottom:none}
+  td code{font-family:Consolas,monospace;font-size:13px;color:var(--navy);background:#eef1f4;padding:2px 5px}
+
+  /* 流程链 */
+  .flow{display:flex;align-items:stretch;gap:0;flex:1;min-height:0}
+  .step{flex:1;background:var(--card);border:1px solid var(--line);padding:20px 16px;display:flex;flex-direction:column;gap:10px;position:relative}
+  .step .num{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:2px}
+  .step .t{font-size:17px;font-weight:700;color:var(--navy);line-height:1.35}
+  .step .d{font-size:13px;color:var(--ink-soft);line-height:1.5}
+  .arrow{display:flex;align-items:center;padding:0 8px;color:var(--accent);font-size:22px;font-weight:700}
+
+  /* 链路图 */
+  .chain{display:flex;align-items:center;justify-content:center;gap:14px;padding:24px 0}
+  .node{border:2px solid var(--navy);background:#fff;padding:16px 20px;text-align:center;min-width:150px}
+  .node .nt{font-size:17px;font-weight:700;color:var(--navy)}
+  .node .nd{font-size:12px;color:var(--ink-soft);margin-top:4px}
+  .link{flex:1;height:2px;background:var(--teal);position:relative;min-width:70px}
+  .link.broken{background:var(--accent);border-top:2px dashed #fff}
+  .link span{position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;background:var(--paper);padding:0 6px;color:var(--teal)}
+  .link.broken span{color:var(--accent)}
+
+  /* 大字数字/结论条 */
+  .verdict{background:var(--navy);color:#fff;padding:24px 28px;font-size:21px;line-height:1.5}
+  .verdict strong{color:#ffb26b}
+  .quote{font-size:17px;line-height:1.7;color:var(--ink);border-left:4px solid var(--accent);padding:4px 0 4px 18px}
+
+  /* 封面 */
+  .cover{justify-content:center;background:var(--navy);color:#fff;border-color:var(--navy)}
+  .cover .kicker{color:#ff9b7a}
+  .cover h1{color:#fff;font-size:56px;max-width:900px}
+  .cover .sub{color:#c4d3e2;font-size:18px}
+  .cover .rule{background:#ff9b7a}
+  .cover .meta{margin-top:36px;display:flex;gap:28px;font-size:13px;color:#9db4cb;letter-spacing:1px}
+  .cover .mark{position:absolute;right:60px;top:56px;border:1px solid #4a6a8c;color:#9db4cb;padding:6px 12px;font-size:12px;letter-spacing:2px}
+
+  /* 目录 */
+  .toc{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px}
+  .toc a{display:flex;align-items:baseline;gap:12px;text-decoration:none;color:var(--ink);font-size:16px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+  .toc a:hover{background:#fff}
+  .toc .n{color:var(--accent);font-weight:700;font-size:13px}
+  .footer-note{font-size:12px;color:#8492a1;margin-top:auto}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="hint">← → 翻页 · 点击左右边缘也可切换</div>
+<div id="counter"></div>
+<div id="deck">
+
+  <!-- 1 封面 -->
+  <section class="slide cover active">
+    <div class="mark">ROOT CAUSE ANALYSIS</div>
+    <div class="kicker">Incident Postmortem · 排障复盘</div>
+    <h1>手机端远程任务列表卡死</h1>
+    <div class="rule"></div>
+    <div class="sub">一个"设备在线却拉不出列表"的问题，如何一路挖到 Node 模块解析层。</div>
+    <div class="meta"><span>现象 → 排除 → 定位 → 根因 → 修复</span><span>脱敏版</span></div>
+  </section>
+
+  <!-- 2 目录 -->
+  <section class="slide">
+    <div class="kicker">Agenda</div><h2>本次复盘路线</h2><div class="rule"></div>
+    <div class="body">
+      <div class="toc">
+        <a data-go="2"><span class="n">01</span><span>现象：设备在线，列表卡死</span></a>
+        <a data-go="3"><span class="n">02</span><span>先画链路：问题可能出在哪一段</span></a>
+        <a data-go="4"><span class="n">03</span><span>第一轮排除：代理 / DNS / IPv6</span></a>
+        <a data-go="5"><span class="n">04</span><span>关键突破：日志锁定回传失败</span></a>
+        <a data-go="6"><span class="n">05</span><span>矛盾点：进程内外行为不一致</span></a>
+        <a data-go="7"><span class="n">06</span><span>根因：孤儿 npm 包污染解析</span></a>
+        <a data-go="8"><span class="n">07</span><span>完整因果链与旁证</span></a>
+        <a data-go="9"><span class="n">08</span><span>修复、验证与经验</span></a>
+      </div>
+      <div class="footer-note">结论先行：与 Clash、DNS、IPv6、防火墙、账号均无关，根因是一个残留的 Node 包。</div>
+    </div>
+  </section>
+
+  <!-- 3 现象 -->
+  <section class="slide">
+    <div class="kicker">01 · Symptom</div><h2>同一部手机，两台桌面端，两种结果</h2><div class="rule"></div>
+    <div class="body">
+      <div class="grid2">
+        <div class="card ok"><span class="tag good">正常</span><h3>Linux 主机</h3><ul><li>设备在线</li><li>任务列表正常加载</li><li>工作空间正常切换</li></ul></div>
+        <div class="card"><span class="tag bad">故障</span><h3>Windows 主机</h3><ul><li>设备依然显示"在线"</li><li>列表一直转圈，最终只剩流式占位符</li><li>无法查看或新建任务</li></ul></div>
+      </div>
+      <div class="verdict">关键特征：<strong>设备状态可见，业务数据拿不到</strong>。这直接排除了"整机断网""账号未授权"这类整体性问题。</div>
+    </div>
+  </section>
+
+  <!-- 4 链路 -->
+  <section class="slide">
+    <div class="kicker">02 · Topology</div><h2>先拆链路：一条请求要走三段</h2><div class="rule"></div>
+    <div class="body">
+      <div class="chain">
+        <div class="node"><div class="nt">手机 App</div><div class="nd">发起列表请求</div></div>
+        <div class="link"><span>接收通道 WS</span></div>
+        <div class="node"><div class="nt">Windows 桌面端</div><div class="nd">处理并生成回复</div></div>
+        <div class="link broken"><span>回传通道 HTTP publish ✕</span></div>
+        <div class="node"><div class="nt">手机 App</div><div class="nd">等待回复渲染</div></div>
+      </div>
+      <div class="grid3">
+        <div class="card ok"><h3>段 1 · 请求到达</h3><p>手机经云端中继把命令送到桌面端。在线状态也走这条方向。</p></div>
+        <div class="card ok"><h3>段 2 · 本地处理</h3><p>桌面端执行本地逻辑，拿到任务列表数据。</p></div>
+        <div class="card"><h3>段 3 · 结果回传</h3><p>桌面端通过 publish 端点把结果发回。这一段失败，手机就永远等不到渲染数据。</p></div>
+      </div>
+      <div class="footer-note">"半通"故障：状态在线说明段 1 正常；列表卡死说明段 2 或段 3 有问题。日志接下来给出了答案。</div>
+    </div>
+  </section>
+
+  <!-- 5 第一轮排除 -->
+  <section class="slide">
+    <div class="kicker">03 · Elimination</div><h2>第一轮：把直觉嫌疑一一排除</h2><div class="rule"></div>
+    <div class="body">
+      <table>
+        <tr><th style="width:22%">嫌疑</th><th style="width:48%">验证动作</th><th>结果</th></tr>
+        <tr><td>Clash / 系统代理</td><td>完全退出代理进程、关闭系统代理、确认无 PAC、确认 WinHTTP 直连</td><td><span class="tag bad">排除</span> 故障照旧</td></tr>
+        <tr><td>DNS 解析</td><td>分别用多个 DNS 服务器查询域名；对比 A 记录结果</td><td><span class="tag bad">排除</span> 解析正常</td></tr>
+        <tr><td>IPv6 路径</td><td>强制 IPv4 / IPv6 分别访问中继域名</td><td><span class="tag bad">排除</span> 双栈均 HTTP 200</td></tr>
+        <tr><td>路由 / 虚拟网卡</td><td>检查默认路由、多网卡配置；逐个 IP 直连测试</td><td><span class="tag bad">排除</span> 均连通</td></tr>
+      </table>
+      <div class="verdict">代理退出后故障依旧——这是第一个强信号：<strong>问题不在网络配置，而在应用自身。</strong></div>
+    </div>
+  </section>
+
+  <!-- 6 日志锁定 -->
+  <section class="slide">
+    <div class="kicker">04 · Breakthrough</div><h2>关键突破：日志还原完整链路</h2><div class="rule"></div>
+    <div class="body">
+      <table>
+        <tr><th style="width:26%">链路环节</th><th style="width:44%">日志证据</th><th>判定</th></tr>
+        <tr><td>手机 → Windows</td><td><code>CMD_IN wb:workspaces:list</code> 等请求到达</td><td><span class="tag good">通</span></td></tr>
+        <tr><td>Windows 本地处理</td><td><code>DEPS_INVOKE_WB_OK</code>，任务列表已在本地拿到</td><td><span class="tag good">成功</span></td></tr>
+        <tr><td>Windows → 手机回传</td><td><code>[publish] client fetch error ... fetch failed</code> 连续刷屏</td><td><span class="tag bad">失败</span></td></tr>
+      </table>
+      <div class="quote">桌面端其实已经算出了列表数据，但发不回去。手机端收不到回复，只能一直显示"正在切换"和占位符。</div>
+      <div class="verdict">故障点收敛到一个具体动作：<strong>向 publish 端点的 HTTP 回传</strong>。</div>
+    </div>
+  </section>
+
+  <!-- 7 矛盾点 -->
+  <section class="slide">
+    <div class="kicker">05 · Contradiction</div><h2>矛盾点：同一台机器，两种截然不同的结果</h2><div class="rule"></div>
+    <div class="body">
+      <div class="grid2">
+        <div class="card ok"><span class="tag good">成功</span><h3>独立进程测试</h3><ul><li>curl 直连端点 → 成功</li><li>系统命令测试 → 成功</li><li>IPv4 / IPv6 都成功</li></ul></div>
+        <div class="card"><span class="tag bad">失败</span><h3>WorkBuddy 进程内部</h3><ul><li>publish 请求 → 100% 失败</li><li>每次 1–5 ms 瞬间失败</li><li>重启桌面端后依旧失败</li></ul></div>
+      </div>
+      <div class="verdict">矛盾点说明：网络路径没问题，外部工具都能通。问题在 <strong>WorkBuddy 进程自己的请求实现方式</strong>。重启无效，则指向"加载了什么"，而非"运行态缓存"。</div>
+    </div>
+  </section>
+
+  <!-- 8 根因 -->
+  <section class="slide">
+    <div class="kicker">06 · Root Cause</div><h2>根因：孤儿 npm 包污染了模块解析</h2><div class="rule"></div>
+    <div class="body">
+      <div class="grid2">
+        <div class="card note"><h3>桌面端需要什么</h3><p>edge-sync 扩展通过 <code style="font-family:Consolas,monospace">import('undici')</code> 创建 keep-alive 连接池，用于 publish 回传。</p><p>内置 Node 运行时的 fetch 核心基于 undici 6.x。</p></div>
+        <div class="card"><h3>实际加载了什么</h3><p>Node 模块向上查找，命中了<strong>用户主目录下残留的孤儿包</strong>——undici v8（早前安装其他工具时留下）。</p><p>两个大版本的内部协议不兼容。</p></div>
+      </div>
+      <table>
+        <tr><th>复刻实验</th><th>结果</th></tr>
+        <tr><td>在相同目录上下文、相同 Agent 参数下重放 publish 请求</td><td><span class="tag bad">5 / 5 全部失败</span> <code>UND_ERR_INVALID_ARG: invalid onRequestStart method</code>，1–5 ms 抛错，与线上日志特征完全一致</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- 9 因果链 -->
+  <section class="slide">
+    <div class="kicker">07 · Causal Chain</div><h2>完整因果链，以及三处旁证</h2><div class="rule"></div>
+    <div class="body">
+      <div class="flow">
+        <div class="step"><div class="num">01</div><div class="t">残留 undici v8</div><div class="d">用户主目录的孤儿包</div></div><div class="arrow">›</div>
+        <div class="step"><div class="num">02</div><div class="t">模块解析被劫持</div><div class="d">import() 命中错误版本</div></div><div class="arrow">›</div>
+        <div class="step"><div class="num">03</div><div class="t">publish 回传失败</div><div class="d">协议不兼容，瞬间抛错</div></div><div class="arrow">›</div>
+        <div class="step"><div class="num">04</div><div class="t">手机收不到回复</div><div class="d">列表永远转圈占位</div></div>
+      </div>
+      <div class="grid3">
+        <div class="card ok"><h3>旁证 A</h3><p>Linux 主机没有这个孤儿包 → 功能正常。</p></div>
+        <div class="card ok"><h3>旁证 B</h3><p>curl / 浏览器不走 Node 模块解析 → 测试全部正常。</p></div>
+        <div class="card ok"><h3>旁证 C</h3><p>在线状态走接收通道 → 设备始终显示在线。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 修复验证 -->
+  <section class="slide">
+    <div class="kicker">08 · Fix & Verify</div><h2>修复：一次可逆的改名</h2><div class="rule"></div>
+    <div class="body">
+      <div class="grid2">
+        <div class="card note"><h3>操作</h3><p>将孤儿包 <code style="font-family:Consolas,monospace">node_modules/undici</code> 改名为 <code style="font-family:Consolas,monospace">undici.bak</code>。</p><p>仅改名，不删除；随时可回滚。模块解析随即回退到内置 fetch 核心。</p></div>
+        <div class="card ok"><h3>验证</h3><p>相同上下文重放 publish 请求：<strong>3 / 3 成功</strong>，耗时 129–417 ms（401 为正常鉴权拒绝，说明 TCP / TLS / HTTP 全通）。</p><p>重启桌面端后，手机端任务列表恢复正常。</p></div>
+      </div>
+      <div class="verdict">明确无关的因素：<strong>Clash、系统代理、DNS、IPv6、防火墙、端口、账号授权、手机网络</strong>——全都不是原因。</div>
+    </div>
+  </section>
+
+  <!-- 11 经验 -->
+  <section class="slide">
+    <div class="kicker">Takeaways</div><h2>五条可复用的经验</h2><div class="rule"></div>
+    <div class="body">
+      <div class="grid3">
+        <div class="card"><h3>① 先拆通道</h3><p>"半通"故障先分清哪条链路断了：状态在线 ≠ 数据通道正常。</p></div>
+        <div class="card"><h3>② 单变量排除</h3><p>直觉嫌疑逐个用实验推翻，别靠猜去改配置。</p></div>
+        <div class="card"><h3>③ 警惕孤儿包</h3><p>用户主目录的残留 node_modules 会污染 Node / Electron 应用的模块解析。</p></div>
+        <div class="card"><h3>④ 复刻要对齐</h3><p>复现实验必须对齐目录上下文和依赖版本，否则复现不了目标进程的行为。</p></div>
+        <div class="card"><h3>⑤ 修复留后路</h3><p>优先改名而非删除，确认无副作用后再清理。</p></div>
+        <div class="card note"><h3>一句话总结</h3><p>网络问题不一定是网络问题。日志证据 + 对照实验，比反复改配置有效得多。</p></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+  let idx=0;
+  function show(n){
+    idx=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,i)=>s.classList.toggle('active',i===idx));
+    progress.style.width=((idx+1)/slides.length*100)+'%';
+    counter.textContent=(idx+1)+' / '+slides.length;
+  }
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(idx+1)}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(idx-1)}
+    else if(e.key==='Home'){show(0)}
+    else if(e.key==='End'){show(slides.length-1)}
+  });
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-go]')){show(Number(e.target.closest('[data-go]').dataset.go));return}
+    const x=e.clientX/window.innerWidth;
+    if(x<0.12)show(idx-1); else if(x>0.88)show(idx+1);
+  });
+  show(0);
+</script>
+</body>
+</html>

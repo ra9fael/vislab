@@ -118,6 +118,8 @@ vislab/
 | **整页应用**        | 自带布局的完整 React 应用（如 `mini-claude-code`），入口仍是 `main.tsx`；样式可以自带一套 Tailwind，配置里把 `content` 收窄到该目录即可                        |
 | **现成单文件 HTML** | `meta.json` 写 `"renderer": "static"`，页面放 `public/<dir>/<slug>/index.html`，不经过 React 打包，原样复制进 `dist/`；不想上卡片就加 `"surface": "index"`     |
 
+`renderer=static` 的页面要求自身零外部请求（内联 CSS/JS），这样它天然就是单文件版 —— `build:single` 会原样复制到 `dist/single/`，并和其他条目一样做外链自检。改动这类条目的内容 = 直接替换那个 HTML 文件，不需要碰构建配置。
+
 每个条目除了常规产物，还会在 `dist/single/<dir>/<slug>/index.html` 得到一份**完全自包含**的单文件版：CSS/JS 全内联，拷到没网的电脑上双击即可用，适合外发和离线演讲。
 
 ## 相对路径铁律

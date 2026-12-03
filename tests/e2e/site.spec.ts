@@ -13,7 +13,11 @@ const ENTRIES = [
   { path: './demos/html-slides-101/', title: /PPT/ },
   { path: './demos/mini-claude-code/', title: /Mini Claude Code/ },
   { path: './demos/mini-claude-code-slides/', title: /10 分钟讲清 AI Agent 原理/ },
+  // renderer=static：原样提供的单文件 HTML，不经过 React 打包
+  { path: './demos/warp-colored-tabs/', title: /彩色标签页/ },
   { path: './tutorials/github-pages-deploy/', title: /GitHub Pages/ },
+  { path: './tutorials/token-to-cache-billing/', title: /Token/ },
+  { path: './tutorials/workbuddy-remote-task-freeze/', title: /WorkBuddy/ },
   { path: './tutorials/winget-pkgs-contribute/', title: /winget/ },
   { path: './tutorials/adding-a-tutorial/', title: /如何开发并发布一篇教程/ },
 ];

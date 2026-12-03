@@ -102,7 +102,8 @@ dist/       tutorials/github-pages-deploy/index.html
 ```
 
 单文件由 `scripts/build-single.mjs` 逐条构建（`vite-plugin-singlefile` 要求单入口），
-构建后自检产物无任何外链。这个目录的存在意义是：**离线演示、邮件/微信外发、U 盘拷贝**。
+`renderer=static` 的条目本身就是单文件，直接复制；两类产物都做同一条自检 —— 无任何外链。
+这个目录的存在意义是：**离线演示、邮件/微信外发、U 盘拷贝**。
 
 ## 幻灯片引擎（`shared/deck`）
 

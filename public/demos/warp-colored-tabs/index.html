@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>彩色标签页激活态 · 用户自选色场景改进演示</title>
+<style>
+  /* ===== 主题变量：选中态全部用中性结构色，与用户选的 tab 颜色无关 ===== */
+  :root {
+    --page: #0f1115;
+    --panel: #1a1d23;
+    --panel-2: #22262e;
+    --fg: #e8eaee;
+    --muted: #98a1ae;
+    --line: rgba(255,255,255,.11);
+    --bar: #0c0e12;                    /* 标签栏底色 */
+    --card: rgba(255,255,255,.045);    /* 未激活 tab：中性浮起卡片 */
+    --card-hover: rgba(255,255,255,.085);
+    --body: #101319;                   /* 内容区底色 = 激活 tab 底色（连体） */
+    --accent: #f2f5fa;                /* 固定高亮指示条：中性亮色 */
+  }
+  html[data-theme="light"] {
+    --page: #eef0f4;
+    --panel: #ffffff;
+    --panel-2: #f5f6f9;
+    --fg: #1c2129;
+    --muted: #626b78;
+    --line: rgba(0,0,0,.13);
+    --bar: #e7e9ee;
+    --card: rgba(0,0,0,.035);
+    --card-hover: rgba(0,0,0,.07);
+    --body: #ffffff;
+    --accent: #1c2129;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 24px 48px;
+    background: var(--page); color: var(--fg);
+    font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 21px; margin: 0 0 6px; font-weight: 650; }
+  .lede { color: var(--muted); margin: 0 0 22px; font-size: 13px; max-width: 820px; }
+  .lede code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
+  .lede b { color: var(--fg); }
+
+  .layout { display: grid; grid-template-columns: 274px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ===== 控制面板 ===== */
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .panel h2 { font-size: 13px; margin: 0 0 14px; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+  .field { margin-bottom: 16px; }
+  .field > label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button {
+    flex: 1 0 auto; padding: 7px 9px; font-size: 12px; cursor: pointer;
+    background: var(--panel-2); color: var(--fg);
+    border: 1px solid var(--line); border-radius: 7px;
+  }
+  .seg button:hover { border-color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: #2b6cb0; border-color: #2b6cb0; color: #fff; font-weight: 600; }
+  .swatches { display: flex; gap: 7px; flex-wrap: wrap; }
+  .swatches button {
+    width: 27px; height: 27px; border-radius: 7px; cursor: pointer;
+    border: 2px solid transparent; outline: 2px solid transparent; outline-offset: 2px;
+  }
+  .swatches button[aria-pressed="true"] { border-color: var(--fg); outline-color: var(--fg); }
+  .colorInput { display: flex; gap: 6px; align-items: center; }
+  .colorInput input[type=color] { width: 34px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+  .colorInput input[type=text] {
+    flex: 1; min-width: 0; height: 30px; padding: 0 9px; font: 12px ui-monospace, Consolas, monospace;
+    background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 6px;
+  }
+  .colorInput input[type=text].invalid { border-color: #f87171; }
+  .row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .row span:first-child { width: 74px; font-size: 12px; color: var(--muted); flex: none; }
+  .row input[type=range] { flex: 1; accent-color: #2b6cb0; }
+  .row b { width: 36px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; margin-bottom: 8px; }
+  .check input { accent-color: #2b6cb0; width: 15px; height: 15px; }
+  .hint { font-size: 11px; color: var(--muted); margin: 7px 0 0; line-height: 1.6; }
+  .disabled { opacity: .4; pointer-events: none; }
+  hr { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
+
+  /* ===== 演示区 ===== */
+  .stage { min-width: 0; }
+  .stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .stage-head strong { font-size: 14px; }
+  .stage-head small { color: var(--muted); font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .variant-tag { font-size: 12px; margin: 0 0 8px; color: var(--muted); }
+  .variant-tag em { color: var(--fg); font-style: normal; font-weight: 600; }
+
+  .term {
+    background: var(--body); color: var(--fg);
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  }
+  .tabbar { display: flex; align-items: flex-end; gap: 6px; padding: 12px 10px 0; background: var(--bar); min-height: 62px; }
+  .tab {
+    position: relative; display: flex; align-items: center; gap: 7px;
+    height: 40px; padding: 0 10px 0 11px; min-width: 0; max-width: 190px;
+    border-radius: 8px 8px 0 0; cursor: pointer;
+    font-size: 12px; white-space: nowrap; user-select: none;
+    border: 1px solid transparent; color: var(--muted); background: transparent;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
+  }
+  .tab:hover { transform: translateY(-1px); }
+  .tab:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; box-shadow: 0 0 0 4px #16283d; }
+  .tab .n { opacity: .8; font-variant-numeric: tabular-nums; }
+  .tab .host { overflow: hidden; text-overflow: ellipsis; }
+  .tab .ping { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; flex: none; }
+  .tab .x { opacity: .7; font-size: 14px; line-height: 1; flex: none; }
+  .tab .x:hover { opacity: 1; }
+  .tab .penguin { font-size: 13px; flex: none; }
+  /* 分类色：只做左侧 3px 竖条，永不铺满背景；外描边保证暗色也看得见 */
+  .tab .accent {
+    position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px;
+    display: none; box-shadow: 0 0 0 1px rgba(128,128,128,.45);
+  }
+  .plus { align-self: center; margin-bottom: 8px; color: var(--muted); font-size: 18px; padding: 0 8px; cursor: default; }
+
+  /* ===== 解耦方案（推荐）：选中态由几何结构表达，零颜色依赖 ===== */
+  .term[data-scheme="decouple"] .tabbar { border-bottom: 1px solid var(--line); }
+  .term[data-scheme="decouple"] .tab { background: var(--card); border-color: var(--line); color: var(--muted); }
+  .term[data-scheme="decouple"] .tab:hover { background: var(--card-hover); }
+  .term[data-scheme="decouple"] .tab .accent { display: block; }
+  .term[data-scheme="decouple"] .tab.is-active {
+    background: var(--body); color: var(--fg); font-weight: 600;
+    border-top: 3px solid var(--accent);       /* 固定中性亮色指示条 */
+    border-bottom-color: transparent;
+  }
+  /* 盖掉标签栏底线，让激活 tab 与内容区「连体」——Chrome / VS Code 的经典做法 */
+  .term[data-scheme="decouple"] .tab.is-active::after {
+    content: ''; position: absolute; left: -1px; right: -1px; bottom: -2px; height: 2px; background: var(--body);
+  }
+  .term[data-scheme="decouple"] .tab.is-active .penguin { filter: saturate(1.6) brightness(1.25); }
+
+  .term-body { padding: 22px 20px 28px; font: 13px/1.9 ui-monospace, SFMono-Regular, Consolas, monospace; min-height: 132px; }
+  .term-body .ip { color: #4dd0c1; font-size: 17px; font-weight: 600; }
+  .term-body .dim { color: var(--muted); }
+  .term-body .prompt { color: #f0b429; }
+
+  /* 验收滤镜：只作用于终端窗口，控制面板保持彩色 */
+  #stage .term { transition: filter .2s ease; }
+  #stage.grayscale .term { filter: grayscale(1); }
+  #stage.lowlight .term { filter: brightness(.7); }
+  #stage.grayscale.lowlight .term { filter: grayscale(1) brightness(.7); }
+
+  /* ===== 线索 / 读数 ===== */
+  .readout { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .readout h2 { font-size: 13px; margin: 0 0 12px; color: var(--muted); }
+  .clues { display: grid; grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); gap: 8px 18px; }
+  .clue { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+  .clue i { width: 16px; font-style: normal; font-weight: 700; }
+  .clue.on i { color: #4ade80; } .clue.off i { color: #f87171; }
+  .clue.off span { color: var(--muted); }
+  .metrics { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 2; }
+  .metrics b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .metrics .ok { color: #4ade80; } .metrics .bad { color: #f87171; }
+  .note { margin-top: 14px; font-size: 12px; color: var(--muted); line-height: 1.75; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>彩色标签页激活态 · 用户自选色场景</h1>
+  <p class="lede">
+    tab 颜色是你在软件里选定的，<b>渲染层不改色相、不限制取色</b>。深色主题下暗色系 tab 分不清，是因为把半透明用户色铺在标签栏底色上后，
+    未激活与激活两档的亮度差被压到几乎为零。本页对比三种做法：现状（靠颜色亮度）、Warp 式（靠受控调色板的同色描边）、
+    <b>解耦式</b>（分类色只做竖条，选中态全交给几何结构，与所选颜色无关）。
+  </p>
+
+  <div class="layout">
+    <!-- ============ 控制面板 ============ -->
+    <div class="panel">
+      <h2>方案</h2>
+      <div class="field">
+        <div class="seg" id="modeSeg">
+          <button data-v="before" aria-pressed="false">现状</button>
+          <button data-v="warp" aria-pressed="false">Warp 式</button>
+          <button data-v="decouple" aria-pressed="false">解耦式（推荐）</button>
+          <button data-v="compare" aria-pressed="true">并排对比</button>
+        </div>
+        <p class="hint">并排对比固定为「现状 vs 当前推荐方案」。两边可分别点击标签切换。</p>
+      </div>
+
+      <div class="field">
+        <label>tab 颜色（软件里选定的那一档）</label>
+        <div class="swatches" id="swatches"></div>
+        <div class="colorInput" style="margin-top:10px">
+          <input type="color" id="colorPicker" value="#4a4418">
+          <input type="text" id="colorHex" value="#4a4418" maxlength="7" spellcheck="false" aria-label="自定义 tab 色号">
+        </div>
+        <p class="hint">可以直接把软件里的色号贴进来。默认「深橄榄」就是最容易在深色底上糊掉的那一类。</p>
+      </div>
+
+      <hr>
+      <h2>Warp 三级亮度（仅 Warp 式生效）</h2>
+      <div class="field" id="opBlock">
+        <div class="row"><span>未激活</span><input type="range" id="opInactive" min="5" max="100" value="15"><b id="vInactive">15</b></div>
+        <div class="row"><span>悬停</span><input type="range" id="opHover" min="5" max="100" value="35"><b id="vHover">35</b></div>
+        <div class="row"><span>已激活</span><input type="range" id="opSelected" min="5" max="100" value="80"><b id="vSelected">80</b></div>
+        <p class="hint">15 / 35 / 80。Warp 的颜色来自主题 ANSI 调色板，亮度有下限；换成用户自选的任意暗色时，这一档仍可能失效——这正是解耦式要避开的。</p>
+      </div>
+
+      <div class="field">
+        <label>主题 / 验收</label>
+        <div class="seg" id="themeSeg" style="margin-bottom:10px">
+          <button data-v="dark" aria-pressed="true">深色</button>
+          <button data-v="light" aria-pressed="false">浅色</button>
+        </div>
+        <label class="check"><input type="checkbox" id="grayChk"><span>灰度验收（去色）</span></label>
+        <label class="check"><input type="checkbox" id="lowChk"><span>低亮度屏幕模拟</span></label>
+        <p class="hint">两项都开，若仍能一眼指出当前标签，才算真修好（WCAG 1.4.1）。</p>
+      </div>
+    </div>
+
+    <!-- ============ 演示区 ============ -->
+    <div class="stage" id="stage">
+      <div class="stage-head">
+        <strong id="stageTitle">并排对比</strong>
+        <small>点击标签切换 · 悬停看 hover 档 · Tab 键可聚焦、回车激活</small>
+      </div>
+      <div class="grid2" id="stageGrid"></div>
+
+      <div class="readout">
+        <h2>推荐方案提供了哪些与颜色无关的线索</h2>
+        <div class="clues" id="clues"></div>
+        <div class="metrics" id="metrics"></div>
+        <p class="note">
+          参考：Warp PR #9361（APP-4321，激活态提亮 + 同色描边，前提是颜色受控）、VS Code <code>tab.activeBorderTop</code>、
+          Material Design 3dp active indicator、Chrome 激活 tab 与内容区连体、iTerm2 的 dimming、
+          WCAG 1.4.1（不得仅用颜色）与 1.4.11（状态指示 ≥3:1）。<br>
+          结论：颜色既然由用户在软件里选定且不可控，<b>就不要让颜色承担「哪个是当前」</b>；颜色只回答「这是哪台机器」，选中态交给形状、位置与字重。
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   1) 颜色工具
+   ============================================================ */
+const PRESETS = [
+  { name:'偏橙(原图)', hex:'#b5651d' },
+  { name:'偏黄(原图)', hex:'#a89420' },
+  { name:'深棕',       hex:'#4a2f14' },
+  { name:'深橄榄',     hex:'#4a4418' },
+  { name:'深蓝',       hex:'#1e3a5f' },
+  { name:'暗紫',       hex:'#3b2b57' },
+  { name:'青',         hex:'#1f8a70' },
+];
+const THEME = {
+  dark:  { bar:[12,14,18],   card:[23,26,32],  body:[16,19,25],  accent:[242,245,250], fg:[232,234,238], muted:[152,161,174] },
+  light: { bar:[231,233,238],card:[238,240,244],body:[255,255,255],accent:[28,33,41],   fg:[28,33,41],    muted:[98,107,120] },
+};
+
+function hex2rgb(h){
+  h=h.replace('#','');
+  if(h.length===3) h=h.split('').map(c=>c+c).join('');
+  const n=parseInt(h,16); return [(n>>16)&255,(n>>8)&255,n&255];
+}
+function rgb2hsl([r,g,b]){
+  r/=255; g/=255; b/=255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; let h=0,s=0,l=(mx+mn)/2;
+  if(d){ s=d/(1-Math.abs(2*l-1));
+    if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4;
+    h*=60; if(h<0) h+=360; }
+  return [h,s,l];
+}
+function hsl2rgb([h,s,l]){
+  const c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2;
+  let r=0,g=0,b=0;
+  if(h<60)[r,g,b]=[c,x,0]; else if(h<120)[r,g,b]=[x,c,0];
+  else if(h<180)[r,g,b]=[0,c,x]; else if(h<240)[r,g,b]=[0,x,c];
+  else if(h<300)[r,g,b]=[x,0,c]; else [r,g,b]=[c,0,x];
+  return [r,g,b].map(v=>Math.round((v+m)*255));
+}
+/* Warp 式：把用户色提饱和/提亮，作为激活态的同色描边 */
+function strongRgb(hex){
+  const [h,s,l]=rgb2hsl(hex2rgb(hex));
+  return hsl2rgb([h, Math.min(1,s*1.45+0.12), Math.min(0.72,Math.max(0.42,l))]);
+}
+const css = a => `rgb(${a.join(',')})`;
+function composite(fg,bg,a){ return fg.map((v,i)=>Math.round(v*a+bg[i]*(1-a))); }
+function lum([r,g,b]){
+  const f=v=>{ v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); };
+  return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);
+}
+function contrast(a,b){ const A=lum(a),B=lum(b); return (Math.max(A,B)+0.05)/(Math.min(A,B)+0.05); }
+function bestText(bg){
+  const dark=[16,19,26], light=[255,255,255];
+  const cd=contrast(bg,dark), cl=contrast(bg,light);
+  return cd>=cl ? { css:'#10131a', ratio:cd } : { css:'#ffffff', ratio:cl };
+}
+
+/* ============================================================
+   2) 状态
+   ============================================================ */
+const state = {
+  mode:'compare', scheme:'decouple', colorHex:'#4a4418', theme:'dark',
+  grayscale:false, lowlight:false,
+  op:{ inactive:15, hover:35, selected:80 },
+  active:{ before:0, warp:0, decouple:0 },
+};
+const TABS = [
+  { n:5, host:'192.168.138.102' },
+  { n:6, host:'192.168.138.254' },
+  { n:7, host:'192.168.138.31'  },
+];
+const TITLES = {
+  before:'现状（复现问题）', warp:'Warp 式（颜色受控时好用）',
+  decouple:'解耦式（推荐 · 与所选颜色无关）', compare:'并排对比',
+};
+const TAGS = {
+  before:'<em>现状</em> · 用户色铺底，激活只「略亮一点」',
+  warp:'<em>Warp 式</em> · 亮度三级 + 同色描边 + 指示条',
+  decouple:'<em>解耦式</em> · 颜色只做竖条，选中态交给几何结构',
+};
+
+/* ============================================================
+   3) 渲染
+   ============================================================ */
+function termHTML(scheme){
+  const tabs = TABS.map((t,i)=>`
+    <div class="tab" role="tab" tabindex="0" data-i="${i}" aria-selected="${state.active[scheme]===i}">
+      <span class="accent"></span>
+      <span class="penguin">🐧</span><span class="n">${t.n}</span>
+      <span class="host">${t.host}</span><span class="ping"></span><span class="x">×</span>
+    </div>`).join('');
+  const cur = TABS[state.active[scheme]];
+  return `
+    <div class="term" data-scheme="${scheme}">
+      <div class="tabbar" role="tablist" aria-label="会话标签">
+        ${tabs}<span class="plus" title="新建标签">+</span>
+      </div>
+      <div class="term-body">
+        <div class="dim"># 当前会话 · 点击上方标签切换</div>
+        <div><span class="prompt">rf@dev</span>:~$ ssh rf@<span class="ip">${cur.host}</span></div>
+        <div class="dim">Last login: Mon Nov 23 09:41:02 2026 from 192.168.138.1</div>
+        <div><span class="prompt">rf@${cur.host.split('.').pop()}</span>:~$ <span style="opacity:.55">▌</span></div>
+      </div>
+    </div>`;
+}
+
+const INLINE = ['background','color','borderColor','borderTopColor','borderTopWidth','borderBottomColor','fontWeight'];
+function clearInline(tab){ INLINE.forEach(p=>tab.style[p]=''); }
+
+function paintTab(tab, scheme){
+  const i=+tab.dataset.i, active=state.active[scheme]===i;
+  const hex=state.colorHex, rgb=hex2rgb(hex), bg=THEME[state.theme].bar;
+  tab.classList.toggle('is-active', active);
+  tab.setAttribute('aria-selected', String(active));
+  tab.querySelector('.accent').style.background = hex;
+  clearInline(tab);
+
+  if(scheme==='before'){
+    // 现状：55% / 62% 两档，深色底 + 暗色用户色 → 两档亮度差几乎为零
+    const a=active?62:55;
+    const t=bestText(composite(rgb,bg,a/100));
+    tab.style.background=`rgba(${rgb.join(',')},${(a/100).toFixed(2)})`;
+    tab.style.color=t.css;
+    tab.style.borderColor='var(--line)';
+  } else if(scheme==='warp'){
+    const a=active?state.op.selected:state.op.inactive;
+    const t=bestText(composite(rgb,bg,a/100));
+    tab.style.background=`rgba(${rgb.join(',')},${(a/100).toFixed(2)})`;
+    tab.style.color=t.css;
+    tab.style.borderColor = active ? css(strongRgb(hex)) : 'var(--line)';
+    if(active){
+      tab.style.borderTopColor=css(strongRgb(hex));
+      tab.style.borderTopWidth='3px';
+      tab.style.fontWeight='600';
+    }
+  }
+  // decouple 完全交给 CSS：不写任何与颜色相关的 inline 样式
+}
+
+function bindHover(term){
+  const scheme=term.dataset.scheme;
+  term.querySelectorAll('.tab').forEach(tab=>{
+    const apply=()=>{
+      if(scheme!=='warp' || state.active[scheme]===+tab.dataset.i) return;
+      const rgb=hex2rgb(state.colorHex);
+      tab.style.background=`rgba(${rgb.join(',')},${(state.op.hover/100).toFixed(2)})`;
+      tab.style.color=bestText(composite(rgb,THEME[state.theme].bar,state.op.hover/100)).css;
+    };
+    tab.addEventListener('mouseenter', apply);
+    tab.addEventListener('mouseleave', ()=>paintTab(tab,scheme));
+    const activate=()=>{ state.active[scheme]=+tab.dataset.i; applyAll(); };
+    tab.addEventListener('click', e=>{ if(e.target.classList.contains('x')) return; activate(); });
+    tab.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); activate(); } });
+  });
+}
+
+function applyAll(){
+  const variants = state.mode==='compare' ? ['before', state.scheme] : [state.mode];
+  document.getElementById('stageGrid').innerHTML = variants.map(v=>`
+    <div><p class="variant-tag">${TAGS[v]}</p>${termHTML(v)}</div>`).join('');
+  document.getElementById('stageGrid').querySelectorAll('.term').forEach(term=>{
+    bindHover(term);
+    term.querySelectorAll('.tab').forEach(tab=>paintTab(tab,term.dataset.scheme));
+  });
+
+  const st=document.getElementById('stage');
+  st.classList.toggle('grayscale',state.grayscale);
+  st.classList.toggle('lowlight',state.lowlight);
+  document.documentElement.dataset.theme=state.theme;
+  document.getElementById('stageTitle').textContent=TITLES[state.mode];
+  document.getElementById('opBlock').classList.toggle('disabled', state.mode!=='warp' && !(state.mode==='compare'&&state.scheme==='warp'));
+
+  renderClues(); renderMetrics(); syncColorUI();
+}
+
+/* ============================================================
+   4) 线索清单 / 量化读数
+   ============================================================ */
+function renderClues(){
+  const s = state.mode==='compare' ? state.scheme : state.mode;
+  const dec=s==='decouple';
+  document.querySelector('.readout h2').textContent =
+    s==='before' ? '现状方案缺少哪些线索' : `「${TITLES[s].split('（')[0]}」提供了哪些线索`;
+  const items=[
+    ['分类色降级为 3px 竖条（不承载选中）', dec],
+    ['激活 tab 与内容区连体',               dec],
+    ['固定中性亮色指示条（不取 tab 色）',   dec],
+    ['未激活 tab 中性边界 + dimming',       dec],
+    ['字重 600 / 图标加重',                 s!=='before'],
+    ['亮度三级 hover ≠ selected',          s==='warp'],
+    ['同色高饱和描边（依赖颜色亮度）',      s==='warp'],
+    ['aria-selected / 键盘焦点（语义）',    true],
+  ];
+  document.getElementById('clues').innerHTML=items.map(([t,on])=>
+    `<div class="clue ${on?'on':'off'}"><i>${on?'✓':'✗'}</i><span>${t}</span></div>`).join('');
+}
+
+function renderMetrics(){
+  const hex=state.colorHex, rgb=hex2rgb(hex), T=THEME[state.theme];
+  const f55=composite(rgb,T.bar,.55), f62=composite(rgb,T.bar,.62);
+  const dBefore=contrast(f55,f62);
+  const dStrong=contrast(strongRgb(hex),T.bar);
+  const dAccent=contrast(T.accent,T.bar);
+  const dAccentOnTab=contrast(T.accent,T.body);
+  const txtActive=contrast(T.fg,T.body), txtInactive=contrast(T.muted,T.card);
+  const cls=(v,th)=>v>=th?'ok':'bad';
+  document.getElementById('metrics').innerHTML=`
+    当前 tab 色 <b>${hex}</b> · 相对亮度 <b>${lum(rgb).toFixed(3)}</b><br>
+    <b>现状</b>：未激活 55% ↔ 激活 62% 的实际对比度仅
+    <b class="${cls(dBefore,3)}">${dBefore.toFixed(2)}:1</b>
+    ${dBefore<1.3?'—— 两档几乎同色，这就是深色下分不清的原因':''}
+    ；自动文字色对比度 ${bestText(f62).ratio.toFixed(2)}:1<br>
+    <b>Warp 式</b>：同色描边对底色 <b class="${cls(dStrong,3)}">${dStrong.toFixed(2)}:1</b>
+    （颜色越暗越依赖提亮，属于「受控调色板」才稳的做法）<br>
+    <b>解耦式</b>：中性指示条对标签栏 <b class="${cls(dAccent,3)}">${dAccent.toFixed(2)}:1</b> ·
+    对激活 tab 底色 <b class="${cls(dAccentOnTab,3)}">${dAccentOnTab.toFixed(2)}:1</b> ·
+    激活/未激活文字 <b class="${cls(txtActive,4.5)}">${txtActive.toFixed(2)}:1</b> /
+    <b class="${cls(txtInactive,4.5)}">${txtInactive.toFixed(2)}:1</b>
+    —— <b>这几个数都与你选什么颜色无关</b>；激活/未激活底色亮度几乎相同，区别由「连体 + 指示条 + 字重」给出<br>
+    三档亮度 <b>${state.op.inactive} / ${state.op.hover} / ${state.op.selected}</b> ·
+    灰度 <b>${state.grayscale?'开':'关'}</b> · 低亮度 <b>${state.lowlight?'开':'关'}</b>`;
+}
+
+/* ============================================================
+   5) 控件
+   ============================================================ */
+function seg(id,key,onPick){
+  document.getElementById(id).addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(onPick) onPick(b.dataset.v);
+    state[key]=b.dataset.v;
+    document.getElementById(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    applyAll();
+  });
+}
+seg('modeSeg','mode',v=>{ if(v!=='compare'&&v!=='before') state.scheme=v; });
+seg('themeSeg','theme');
+
+const sw=document.getElementById('swatches');
+sw.innerHTML=PRESETS.map((p,i)=>`<button data-i="${i}" title="${p.name} ${p.hex}" style="background:${p.hex}"></button>`).join('');
+function syncColorUI(){
+  const v=state.colorHex.toLowerCase();
+  sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(PRESETS[+b.dataset.i].hex.toLowerCase()===v)));
+  document.getElementById('colorPicker').value=v;
+  const inp=document.getElementById('colorHex');
+  if(inp.value.toLowerCase()!==v && !inp.matches(':focus')) inp.value=v;
+  inp.classList.remove('invalid');
+}
+function setHex(v,fromText){
+  let h=v.trim().replace(/^#?/,'');
+  if(h.length===3) h=h.split('').map(c=>c+c).join('');
+  if(!/^[0-9a-fA-F]{6}$/.test(h)){
+    if(fromText) document.getElementById('colorHex').classList.add('invalid');
+    return false;
+  }
+  state.colorHex='#'+h.toLowerCase(); applyAll(); return true;
+}
+sw.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  setHex(PRESETS[+b.dataset.i].hex);
+});
+document.getElementById('colorPicker').addEventListener('input',e=>setHex(e.target.value));
+document.getElementById('colorHex').addEventListener('change',e=>setHex(e.target.value,true));
+document.getElementById('colorHex').addEventListener('blur',e=>{ if(!setHex(e.target.value)) syncColorUI(); });
+
+[['opInactive','inactive','vInactive'],['opHover','hover','vHover'],['opSelected','selected','vSelected']].forEach(([id,k,out])=>{
+  document.getElementById(id).addEventListener('input',e=>{
+    state.op[k]=+e.target.value; document.getElementById(out).textContent=e.target.value; applyAll();
+  });
+});
+document.getElementById('grayChk').addEventListener('change',e=>{ state.grayscale=e.target.checked; applyAll(); });
+document.getElementById('lowChk').addEventListener('change',e=>{ state.lowlight=e.target.checked; applyAll(); });
+
+applyAll();
+</script>
+</body>
+</html>
