@@ -47,6 +47,10 @@ src/content/mini-claude-code/
    `src/shared/mini/theme.css` 只被它们的入口 import，站点其它页面不加载 preflight。
 7. **修了一个构建期坑**：`@mdx-js/rollup` 默认把 `.md` 也当 MDX，且判断前会丢掉 `?raw`，
    导致 `assets/**/*.md?raw` 被编译成 React 组件。仓库的 MDX 插件已显式设 `include: /\.mdx$/`。
+8. **保留原仓库的 6 条内核单测**：`core.test.ts` 覆盖 `@AGENTS.md` 解析、Skill 渐进加载、
+   MCP JSON-RPC 握手、`/compact` 压缩边界、完整 Bug 修复循环不重复 `edit_file`。
+   迁入时只改了 import 路径与 `noUncheckedIndexedAccess` 下的索引兜底，断言未放松。
+   `npm test` 会一起跑（与 `build/` 下的内容校验测试并存）。
 
 ## 维护须知
 
