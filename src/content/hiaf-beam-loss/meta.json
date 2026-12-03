@@ -1,0 +1,12 @@
+{
+  "kind": "demo",
+  "slug": "hiaf-beam-loss",
+  "title": "HIAF 束流损失与探测机制",
+  "description": "从加速器束线到探测电子学：切换束损场景，观察多尺度波形、阈值触发与有效边沿计数。",
+  "tags": ["HIAF", "束流诊断", "机器保护", "可视化"],
+  "date": "2026-12-04",
+  "renderer": "static",
+  "surface": "card",
+  "lang": "zh-CN",
+  "preview": "preview.png"
+}

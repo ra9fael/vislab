@@ -25,12 +25,12 @@ export default defineConfig({
     {
       name: 'subpath',
       use: { ...devices['Desktop Chrome'] },
-      testMatch: /(site|deck|argus)\.spec\.ts/,
+      testMatch: /(site|deck|argus|beam-loss)\.spec\.ts/,
     },
     {
       name: 'mobile',
       use: { ...devices['Pixel 5'] },
-      testMatch: /(site|deck)\.spec\.ts/,
+      testMatch: /(site|deck|beam-loss)\.spec\.ts/,
     },
     {
       name: 'single',

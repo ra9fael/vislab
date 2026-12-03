@@ -15,6 +15,7 @@ const ENTRIES = [
   { path: './demos/mini-claude-code-slides/', title: /10 分钟讲清 AI Agent 原理/ },
   // renderer=static：原样提供的单文件 HTML，不经过 React 打包
   { path: './demos/warp-colored-tabs/', title: /彩色标签页/ },
+  { path: './demos/hiaf-beam-loss/', title: /HIAF 束流损失与探测机制/ },
   { path: './tutorials/github-pages-deploy/', title: /GitHub Pages/ },
   { path: './tutorials/git-principles/', title: /Git/ },
   { path: './tutorials/tailscale-notes/', title: /Tailscale/ },

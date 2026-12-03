@@ -52,6 +52,20 @@ test.describe('单文件产物（file:// 打开）', () => {
       // 页面真的渲染出了内容，而不是空白
       const bodyText = await page.locator('body').innerText();
       expect(bodyText.trim().length).toBeGreaterThan(50);
+
+      if (rel === 'demos/hiaf-beam-loss/index.html') {
+        await page.evaluate(() => document.fonts.ready);
+        const fonts = await page.evaluate(() =>
+          [...document.fonts].map(({ family, status }) => ({ family, status })),
+        );
+        expect(fonts).toEqual([
+          { family: 'Noto Sans CJK SC', status: 'loaded' },
+          { family: 'Noto Sans CJK SC', status: 'loaded' },
+        ]);
+        await expect(page.locator('#homeLink')).toBeHidden();
+        await expect(page.locator('#offlineLabel')).toBeVisible();
+        expect(requests, '字体加载产生外部请求').toEqual([]);
+      }
     });
   }
 });
