@@ -5,6 +5,7 @@
 ## 来源
 
 - 原仓库：`mini-claude-code`（Vite + React 18 + Tailwind 3 + Zustand 的纯前端教学工程）
+  —— **本地已删除，本目录是唯一副本**；原仓库的 6 条内核单测一并迁到了 `core.test.ts`
 - 内容：三栏白盒透视界面 + 8 页全屏课堂幻灯片
 - 并进 Vis Lab 的两个条目：
 
