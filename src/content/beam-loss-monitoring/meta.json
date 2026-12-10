@@ -1,0 +1,12 @@
+{
+  "kind": "note",
+  "slug": "beam-loss-monitoring",
+  "title": "束流损失监测：从探测信号到机器保护",
+  "description": "14 页技术讲稿：从次级辐射、探测器和双模式电子学，到 FPGA 实时处理与机器保护；配套束损交互演示。",
+  "tags": ["束流诊断", "机器保护", "FPGA", "幻灯片"],
+  "date": "2026-12-10",
+  "renderer": "static",
+  "surface": "card",
+  "lang": "zh-CN",
+  "preview": "preview.png"
+}

@@ -23,6 +23,7 @@ const ENTRIES = [
   { path: './notes/workbuddy-remote-task-freeze/', title: /WorkBuddy/ },
   { path: './notes/autoparam-driver/', title: /autoparamDriver/ },
   { path: './notes/epics-scan-modes/', title: /EPICS/ },
+  { path: './notes/beam-loss-monitoring/', title: /束流损失监测/ },
   { path: './tutorials/winget-pkgs-contribute/', title: /winget/ },
   { path: './tutorials/adding-a-tutorial/', title: /如何开发并发布一篇教程/ },
 ];

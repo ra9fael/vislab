@@ -1,0 +1,2549 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="14 页技术讲稿：探测器、前后端电子学、双模式处理、FPGA 与机器保护。全部图示为教学示意，支持离线。"
+    />
+    <title>束流损失监测：从探测信号到机器保护 · Vis Lab</title>
+    <style>
+      :root {
+        --forest: #12382f;
+        --forest-mid: #1d4d40;
+        --emerald: #14836b;
+        --emerald-soft: #dff1e6;
+        --amber: #d58d35;
+        --amber-soft: #faefdd;
+        --crimson: #bb3540;
+        --crimson-soft: #fce8ea;
+        --blue: #2774b8;
+        --blue-soft: #e6f0fa;
+        --bg: #edf2ef;
+        --surface: #ffffff;
+        --surface-soft: #f7faf8;
+        --border: #d5e2d9;
+        --text: #173b32;
+        --muted: #587266;
+        --font-sans: 'Noto Sans CJK SC', 'Noto Sans SC', 'Noto Sans', sans-serif;
+        --font-mono: 'Noto Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #dce5df;
+        color: var(--text);
+        font-family: var(--font-sans);
+        overflow: hidden;
+      }
+
+      .deck-shell {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 16px 64px;
+        position: relative;
+      }
+
+      .slide-frame {
+        width: 100%;
+        max-width: 1280px;
+        height: 100%;
+        max-height: 740px;
+        background: var(--surface-soft);
+        border-radius: 12px;
+        border: 1px solid #c6d6cc;
+        box-shadow: 0 18px 46px rgba(18, 56, 47, 0.14);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .slide-frame::before {
+        content: '';
+        display: block;
+        width: 100%;
+        height: 5px;
+        background: linear-gradient(90deg, var(--forest) 0%, var(--emerald) 60%, var(--amber) 100%);
+        flex-shrink: 0;
+      }
+
+      .slide {
+        display: none;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        padding: 22px 30px 18px;
+        overflow-y: auto;
+        background: var(--surface-soft);
+        animation: fadeSlide 0.2s ease;
+      }
+
+      .slide.active {
+        display: flex;
+      }
+
+      @keyframes fadeSlide {
+        from {
+          opacity: 0;
+          transform: translateY(5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .slide-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+        border-bottom: 2px solid var(--border);
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+        flex-shrink: 0;
+      }
+
+      .slide-title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .slide-kicker {
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--emerald);
+      }
+
+      .slide-title {
+        margin: 0;
+        font-size: clamp(19px, 2.1vw, 25px);
+        font-weight: 900;
+        color: var(--forest);
+        line-height: 1.25;
+      }
+
+      .slide-tag {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        background: var(--emerald-soft);
+        border: 1px solid #b5dac4;
+        padding: 3px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .slide-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .grid-2-wide-left {
+        display: grid;
+        grid-template-columns: 1.2fr 0.95fr;
+        gap: 14px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .grid-2-wide-right {
+        display: grid;
+        grid-template-columns: 0.92fr 1.22fr;
+        gap: 14px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 12px 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+      }
+
+      .card.accent-emerald {
+        border-left: 4px solid var(--emerald);
+      }
+
+      .card.accent-amber {
+        border-left: 4px solid var(--amber);
+      }
+
+      .card.accent-crimson {
+        border-left: 4px solid var(--crimson);
+      }
+
+      .card.accent-blue {
+        border-left: 4px solid var(--blue);
+      }
+
+      .card h3 {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--forest);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .card p,
+      .card li {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.55;
+        color: #294c41;
+      }
+
+      .card ul {
+        margin: 0;
+        padding-left: 17px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .kpi-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 10px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .kpi-val {
+        font-family: var(--font-mono);
+        font-size: clamp(18px, 2vw, 24px);
+        font-weight: 700;
+        color: var(--emerald);
+        line-height: 1.15;
+      }
+
+      .kpi-val.amber {
+        color: #b7711e;
+      }
+
+      .kpi-val.crimson {
+        color: var(--crimson);
+      }
+
+      .kpi-val.blue {
+        color: var(--blue);
+      }
+
+      .kpi-label {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--forest);
+      }
+
+      .kpi-sub {
+        font-size: 11.5px;
+        color: var(--muted);
+        line-height: 1.38;
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .pill-emerald {
+        background: var(--emerald-soft);
+        color: #0b6450;
+      }
+
+      .pill-amber {
+        background: var(--amber-soft);
+        color: #9e5f14;
+      }
+
+      .pill-crimson {
+        background: var(--crimson-soft);
+        color: #9b1d28;
+      }
+
+      .pill-blue {
+        background: var(--blue-soft);
+        color: #1c588d;
+      }
+
+      code.inline {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        background: #e9f2ed;
+        color: #0e4a3b;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+
+      .media-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0;
+      }
+
+      .media-wrap {
+        flex: 1;
+        min-height: 110px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f3f7f4;
+        border-radius: 6px;
+        overflow: hidden;
+        cursor: zoom-in;
+        position: relative;
+      }
+
+      .media-wrap img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+      }
+
+      .media-wrap.dark-bg {
+        background: #0d1211;
+      }
+
+      .media-wrap.cover-photo {
+        background: #10241e;
+        min-height: 240px;
+      }
+
+      .media-wrap.cover-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .sensor-photo {
+        height: 126px;
+        min-height: 126px;
+        flex: 0 0 auto;
+        background: #0d1211;
+      }
+
+      .zoom-badge {
+        position: absolute;
+        right: 8px;
+        bottom: 8px;
+        background: rgba(18, 56, 47, 0.84);
+        color: #fff;
+        font-size: 10.5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        pointer-events: none;
+      }
+
+      .media-caption {
+        font-size: 11.5px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .svg-box {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      .svg-box svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      .mermaid-box {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 150px;
+        overflow-x: auto;
+      }
+
+      .mermaid-render {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .mermaid-render svg {
+        max-width: 100%;
+        height: auto !important;
+      }
+
+      .callout {
+        background: #e5f3ec;
+        border: 1px solid #b4d9c6;
+        border-left: 4px solid var(--emerald);
+        border-radius: 8px;
+        padding: 9px 13px;
+        font-size: 12.8px;
+        color: var(--forest);
+        line-height: 1.5;
+        flex-shrink: 0;
+      }
+
+      .callout.warn {
+        background: #fdf4e6;
+        border-color: #e9caa0;
+        border-left-color: var(--amber);
+        color: #6b410c;
+      }
+
+      .demo-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--emerald);
+        color: #ffffff;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 13.5px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(20, 131, 107, 0.24);
+        transition:
+          background 0.15s ease,
+          transform 0.15s ease;
+        white-space: nowrap;
+      }
+
+      .demo-btn:hover {
+        background: #0f6d58;
+        transform: translateY(-1px);
+      }
+
+      /* Cover layout (consistent light theme) */
+      .cover-top {
+        display: grid;
+        grid-template-columns: 1.12fr 0.98fr;
+        gap: 22px;
+        align-items: center;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .cover-left {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .cover-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: var(--emerald-soft);
+        border: 1px solid #9fd2bc;
+        color: var(--forest);
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        align-self: flex-start;
+      }
+
+      .cover-title {
+        margin: 2px 0 0;
+        font-size: clamp(25px, 3vw, 36px);
+        font-weight: 900;
+        line-height: 1.24;
+        color: var(--forest);
+      }
+
+      .cover-title .accent {
+        color: var(--emerald);
+      }
+
+      .cover-sub {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .cover-info-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--forest);
+        border-radius: 9px;
+        padding: 12px 15px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px 14px;
+        font-size: 13.5px;
+        color: #294c41;
+      }
+
+      .cover-info-card strong {
+        color: var(--forest);
+      }
+
+      /* Floating Control Bar */
+      .control-bar {
+        position: fixed;
+        left: 50%;
+        bottom: 11px;
+        transform: translateX(-50%);
+        background: rgba(18, 56, 47, 0.94);
+        backdrop-filter: blur(8px);
+        color: #ffffff;
+        border: 1px solid rgba(190, 216, 205, 0.25);
+        border-radius: 999px;
+        padding: 6px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        z-index: 50;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        max-width: calc(100vw - 24px);
+      }
+
+      .control-bar button {
+        background: transparent;
+        color: #e2f1ea;
+        border: 1px solid rgba(190, 216, 205, 0.28);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s ease;
+        white-space: nowrap;
+      }
+
+      .control-bar button:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .control-bar button.active {
+        background: var(--emerald);
+        border-color: var(--emerald);
+        color: #fff;
+      }
+
+      .control-bar button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .progress-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 6px;
+      }
+
+      .progress-track {
+        width: 110px;
+        height: 5px;
+        background: rgba(255, 255, 255, 0.18);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: #4cd4b0;
+        width: 8.33%;
+        transition: width 0.2s ease;
+      }
+
+      .page-num {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        color: #cde3d9;
+        min-width: 48px;
+        text-align: center;
+      }
+
+      /* Speaker Notes */
+      .notes-panel {
+        position: fixed;
+        right: 18px;
+        bottom: 64px;
+        width: min(450px, calc(100vw - 36px));
+        background: rgba(15, 44, 37, 0.96);
+        color: #e6f2ec;
+        border: 1px solid rgba(190, 216, 205, 0.3);
+        border-radius: 10px;
+        padding: 13px 16px;
+        z-index: 45;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .notes-panel.open {
+        display: flex;
+      }
+
+      .notes-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: #6ee2c2;
+      }
+
+      .notes-text {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.65;
+        color: #e7f4ee;
+      }
+
+      /* Modals */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(8, 24, 20, 0.84);
+        backdrop-filter: blur(4px);
+        z-index: 80;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .overview-dialog {
+        width: min(980px, 100%);
+        max-height: 85vh;
+        background: #f5f9f6;
+        border-radius: 12px;
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: hidden;
+      }
+
+      .overview-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .overview-head h2 {
+        margin: 0;
+        font-size: 18px;
+        color: var(--forest);
+      }
+
+      .overview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 10px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .thumb-btn {
+        text-align: left;
+        background: #ffffff;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        cursor: pointer;
+        font-family: var(--font-sans);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+
+      .thumb-btn:hover {
+        border-color: var(--emerald);
+        background: #f0f8f4;
+      }
+
+      .thumb-btn.current {
+        border-color: var(--emerald);
+        background: var(--emerald-soft);
+      }
+
+      .thumb-num {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--emerald);
+      }
+
+      .thumb-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--forest);
+        line-height: 1.35;
+      }
+
+      .lightbox-box {
+        max-width: 92vw;
+        max-height: 88vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .lightbox-box img {
+        max-width: 90vw;
+        max-height: 78vh;
+        border-radius: 8px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        background: #ffffff;
+      }
+
+      .lightbox-cap {
+        color: #e4f2ec;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .close-btn {
+        background: var(--forest);
+        color: #fff;
+        border: 0;
+        border-radius: 6px;
+        padding: 6px 12px;
+        cursor: pointer;
+        font-family: var(--font-sans);
+        font-size: 13px;
+      }
+
+      @media (max-width: 900px) {
+        .deck-shell {
+          padding: 8px 8px 60px;
+        }
+        .slide {
+          padding: 16px 16px 14px;
+        }
+        .cover-top,
+        .grid-2,
+        .grid-2-wide-left,
+        .grid-2-wide-right,
+        .grid-3,
+        .grid-4 {
+          grid-template-columns: 1fr;
+        }
+        .progress-track {
+          display: none;
+        }
+      }
+
+      .cover-intro {
+        padding: 16px 8px;
+      }
+      .cover-intro .cover-title {
+        margin: 14px 0;
+        font-size: clamp(26px, 4vw, 44px);
+      }
+      .slide-body > .grid-2,
+      .slide-body > .grid-3 {
+        flex: none;
+        min-height: auto;
+      }
+      .slide-body {
+        justify-content: center;
+      }
+      .card {
+        padding: 18px;
+      }
+      .card p,
+      .card li {
+        font-size: 15px;
+        line-height: 1.8;
+      }
+      .svg-box {
+        overflow-x: auto;
+        flex-shrink: 0;
+      }
+      .svg-box svg {
+        display: block;
+        width: 100%;
+        min-width: 620px;
+        max-height: 260px;
+        font-family: var(--font-sans);
+      }
+      .demo-btn {
+        align-self: flex-start;
+      }
+      .control-bar {
+        max-width: calc(100% - 16px);
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .site-link {
+        color: #e7f4ee;
+        font-size: 13px;
+        text-decoration: none;
+        padding: 6px;
+      }
+      .offline-label {
+        color: #e7f4ee;
+        font-size: 13px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      dialog.modal-backdrop {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: min(980px, calc(100% - 24px));
+        height: fit-content;
+        max-height: 85dvh;
+        border: 0;
+        border-radius: 12px;
+        background: #f5f9f6;
+        padding: 0;
+        color: var(--text);
+      }
+      dialog.modal-backdrop[open] {
+        display: flex;
+      }
+      dialog:modal {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        background: rgba(8, 24, 20, 0.84);
+        overflow: hidden;
+        overscroll-behavior: contain;
+      }
+      .overview-dialog {
+        width: 100%;
+      }
+      .overview-head h1 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .notes-panel {
+        max-height: 45dvh;
+        overflow: auto;
+        bottom: 90px;
+      }
+      :focus-visible {
+        outline: 3px solid #d58d35;
+        outline-offset: 3px;
+      }
+      @media (max-width: 900px) {
+        .slide-header {
+          flex-wrap: wrap;
+        }
+        .slide-body {
+          justify-content: flex-start;
+        }
+        .slide {
+          padding-bottom: 32px;
+        }
+        .deck-shell {
+          padding-bottom: 125px;
+        }
+        .card p,
+        .card li {
+          font-size: 14px;
+        }
+        .notes-panel {
+          bottom: 130px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      @media (max-width: 900px) {
+        .control-bar {
+          width: calc(100% - 16px);
+          border-radius: 14px;
+          gap: 6px;
+        }
+        .control-bar button {
+          flex-shrink: 0;
+        }
+        .deck-shell {
+          padding-bottom: 125px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck-shell">
+      <div class="slide-frame">
+        <section
+          class="slide active"
+          data-title="束流损失监测：从探测信号到机器保护"
+          data-notes="本讲稿介绍束损监测的通用原理。先从次级辐射的产生讲起，再讨论前端调理、双模式处理、联锁和停束执行。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">BEAM LOSS MONITORING · 技术讲稿</span>
+              <h1 class="slide-title">束流损失监测：从探测信号到机器保护</h1>
+            </div>
+            <span class="slide-tag">14 页 · Vis Lab</span>
+          </header>
+          <div class="slide-body">
+            <div class="cover-intro">
+              <span class="cover-badge">HIAF 案例背景 · 通用原理与教学示意</span>
+              <p class="cover-title">
+                从次级辐射<br /><span class="accent">到可靠的保护链路</span>
+              </p>
+              <p class="cover-sub">
+                以加速器束损监测为线索，串联探测器、前后端电子学、FPGA 实时处理与机器保护。
+              </p>
+            </div>
+            <div class="svg-box">
+              <svg viewBox="0 0 630 165" role="img" aria-label="从束流损失到机器保护">
+                <title>从束流损失到机器保护</title>
+                <defs>
+                  <marker
+                    id="arrow-1"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="#14836b" />
+                  </marker>
+                </defs>
+                <rect
+                  x="8"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="98"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  次级辐射
+                </text>
+                <text x="98" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  束流撞击材料
+                </text>
+                <path d="M190 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-1)" />
+                <rect
+                  x="218"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#e6f0fa"
+                  stroke="#14836b"
+                />
+                <text
+                  x="308"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  探测与处理
+                </text>
+                <text x="308" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  计数 + 波形积分
+                </text>
+                <path d="M400 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-1)" />
+                <rect
+                  x="428"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="518"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  保护执行
+                </text>
+                <text x="518" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  联锁判别与停束
+                </text>
+              </svg>
+            </div>
+            <div class="callout">
+              本讲稿中的波形、监测点和界面均为教学示意，不代表实际运行数据、部署拓扑或设备配置。
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="什么是束流损失，为什么需要监测？"
+          data-notes="部分带电粒子偏离设计轨道并在束管或限束部件中沉积能量。局部能量沉积可能导致热损伤，长期损失还会造成活化。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">01 · 问题与需求</span>
+              <h2 class="slide-title">什么是束流损失，为什么需要监测？</h2>
+            </div>
+            <span class="slide-tag">原理讲解</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg viewBox="0 0 630 165" role="img" aria-label="损失产生与监测需求">
+                <title>损失产生与监测需求</title>
+                <defs>
+                  <marker
+                    id="arrow-2"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="#14836b" />
+                  </marker>
+                </defs>
+                <rect
+                  x="8"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="98"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  轨道偏离
+                </text>
+                <text x="98" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  注入失配或磁场偏差
+                </text>
+                <path d="M190 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-2)" />
+                <rect
+                  x="218"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#e6f0fa"
+                  stroke="#14836b"
+                />
+                <text
+                  x="308"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  能量沉积
+                </text>
+                <text x="308" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  束管与限束部件
+                </text>
+                <path d="M400 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-2)" />
+                <rect
+                  x="428"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="518"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  监测与保护
+                </text>
+                <text x="518" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  发现异常并触发联锁
+                </text>
+              </svg>
+            </div>
+            <div class="grid-3">
+              <article class="card accent-crimson">
+                <h3>热损伤</h3>
+                <p>集中能量沉积可能引起过热、真空恶化和材料损伤。</p>
+              </article>
+              <article class="card accent-amber">
+                <h3>磁体失超</h3>
+                <p>在超导部件附近，损失引起的热沉积可能超过热裕度。</p>
+              </article>
+              <article class="card accent-blue">
+                <h3>设备活化</h3>
+                <p>长期损失会影响剩余剂量与检修维护条件。</p>
+              </article>
+            </div>
+            <div class="callout">
+              设计同时考虑空间覆盖、动态范围和响应时间。具体指标取决于束流参数、材料、几何条件及保护目标。
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="束损探测物理机制与常见传感器"
+          data-notes="监测通常通过束管外的次级辐射间接测量损失。传感器的灵敏度、速度、耐辐照性和线性范围需要综合权衡。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">02 · 射线与物质相互作用</span>
+              <h2 class="slide-title">束损探测物理机制与常见传感器</h2>
+            </div>
+            <span class="slide-tag">原理讲解</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg
+                viewBox="0 0 1120 110"
+                role="img"
+                aria-label="两次射线与物质相互作用产生电脉冲示意"
+              >
+                <defs>
+                  <marker
+                    id="arrDark"
+                    viewBox="0 0 10 10"
+                    refX="8"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0,1 L9,5 L0,9 z" fill="#587266" />
+                  </marker>
+                </defs>
+                <rect
+                  x="10"
+                  y="16"
+                  width="335"
+                  height="78"
+                  rx="7"
+                  fill="#dbe6e0"
+                  stroke="#8da69a"
+                  stroke-width="1.6"
+                />
+                <rect x="10" y="27" width="335" height="56" fill="#ffffff" />
+                <line
+                  x1="18"
+                  y1="55"
+                  x2="338"
+                  y2="55"
+                  stroke="#9eb3a7"
+                  stroke-width="1.4"
+                  stroke-dasharray="6 4"
+                />
+                <path d="M22 55 L228 55" stroke="#14836b" stroke-width="3.8" />
+                <text x="110" y="47" fill="#14836b" font-size="11.5" font-weight="700">
+                  真空束管内主束流
+                </text>
+                <path d="M160 55 Q208 55 248 84" stroke="#d58d35" stroke-width="2.8" fill="none" />
+                <circle cx="250" cy="86" r="5.5" fill="#bb3540" />
+                <text
+                  x="178"
+                  y="11"
+                  text-anchor="middle"
+                  fill="#bb3540"
+                  font-size="11"
+                  font-weight="700"
+                >
+                  ① 偏离重离子撞击束管壁（电离 / 核反应）
+                </text>
+
+                <g stroke="#d58d35" stroke-width="2" fill="none" stroke-dasharray="4 3">
+                  <path d="M256 85 L420 38" />
+                  <path d="M256 85 L420 58" />
+                  <path d="M256 85 L420 80" />
+                </g>
+                <rect
+                  x="356"
+                  y="84"
+                  width="128"
+                  height="20"
+                  rx="4"
+                  fill="#faefdd"
+                  stroke="#d58d35"
+                />
+                <text
+                  x="420"
+                  y="98"
+                  text-anchor="middle"
+                  fill="#8b520f"
+                  font-size="10.5"
+                  font-weight="700"
+                >
+                  次级簇射 (n / γ / e±)
+                </text>
+
+                <rect
+                  x="498"
+                  y="16"
+                  width="268"
+                  height="78"
+                  rx="7"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                  stroke-width="1.6"
+                />
+                <text
+                  x="632"
+                  y="11"
+                  text-anchor="middle"
+                  fill="#0d634f"
+                  font-size="11"
+                  font-weight="700"
+                >
+                  ② 次级辐射穿出管壁并作用于外部探头
+                </text>
+                <text
+                  x="632"
+                  y="40"
+                  text-anchor="middle"
+                  fill="#12382f"
+                  font-size="13"
+                  font-weight="700"
+                >
+                  外部辐射探测器（如塑料闪烁体）
+                </text>
+                <text x="632" y="60" text-anchor="middle" fill="#356153" font-size="11">
+                  辐射能量沉积 → 产生荧光或电离电荷
+                </text>
+                <text x="632" y="79" text-anchor="middle" fill="#356153" font-size="11">
+                  经光电倍增管 (PMT) 或电极收集放大
+                </text>
+
+                <line
+                  x1="766"
+                  y1="55"
+                  x2="810"
+                  y2="55"
+                  stroke="#587266"
+                  stroke-width="2"
+                  marker-end="url(#arrDark)"
+                />
+
+                <rect
+                  x="816"
+                  y="16"
+                  width="292"
+                  height="78"
+                  rx="7"
+                  fill="#ffffff"
+                  stroke="#14836b"
+                  stroke-width="1.6"
+                />
+                <text
+                  x="962"
+                  y="38"
+                  text-anchor="middle"
+                  fill="#12382f"
+                  font-size="12.5"
+                  font-weight="700"
+                >
+                  输出可测电信号（负电压脉冲）
+                </text>
+                <path
+                  d="M842 56 L885 56 L893 82 L903 56 L944 56 L952 76 L962 56 L1082 56"
+                  stroke="#14836b"
+                  stroke-width="2.2"
+                  fill="none"
+                />
+                <text x="962" y="89" text-anchor="middle" fill="#587266" font-size="10.5">
+                  脉冲频率与幅度反映实时束流损失强度
+                </text>
+              </svg>
+            </div>
+            <div class="grid-3">
+              <article class="card accent-emerald">
+                <h3>塑料闪烁体 + PMT</h3>
+                <ul>
+                  <li>辐射沉积能量后产生荧光，再转换为电脉冲。</li>
+                  <li>快响应、高灵敏度；需关注增益漂移与脉冲堆积。</li>
+                </ul>
+              </article>
+              <article class="card accent-amber">
+                <h3>气体电离室</h3>
+                <ul>
+                  <li>收集辐射在气体中产生的电离电荷。</li>
+                  <li>结构坚固；响应受电荷收集过程影响。</li>
+                </ul>
+              </article>
+              <article class="card accent-blue">
+                <h3>金刚石 / 半导体</h3>
+                <ul>
+                  <li>辐射产生电子与空穴，电极收集信号。</li>
+                  <li>适合快速、紧凑的测量场景；需权衡成本与灵敏体积。</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="从单点测量到沿束线的空间覆盖"
+          data-notes="HIAF 是强流重离子加速器装置。本页使用概念束线说明监测点覆盖，不提供真实装置布局、设备数量或点位映射。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">03 · 装置与布点</span>
+              <h2 class="slide-title">从单点测量到沿束线的空间覆盖</h2>
+            </div>
+            <span class="slide-tag">虚构拓扑</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg
+                viewBox="0 0 900 280"
+                role="img"
+                aria-label="概念环形束线与虚构监测点，不对应真实部署"
+              >
+                <title>概念束线，所有监测点均为虚构</title>
+                <path
+                  d="M60 230H245M245 230C140 100 260 55 465 55S795 100 690 230H245"
+                  fill="none"
+                  stroke="#9eb3a7"
+                  stroke-width="14"
+                />
+                <path
+                  d="M60 230H245M245 230C140 100 260 55 465 55S795 100 690 230H245"
+                  fill="none"
+                  stroke="#12382f"
+                  stroke-width="2"
+                />
+                <circle cx="100" cy="230" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="100" y="257" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 1
+                </text>
+                <circle cx="205" cy="230" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="205" y="257" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 2
+                </text>
+                <circle cx="235" cy="160" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="235" y="187" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 3
+                </text>
+                <circle cx="290" cy="85" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="290" y="112" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 4
+                </text>
+                <circle cx="465" cy="55" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="465" y="82" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 5
+                </text>
+                <circle cx="640" cy="85" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="640" y="112" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 6
+                </text>
+                <circle cx="725" cy="160" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="725" y="187" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 7
+                </text>
+                <circle cx="690" cy="230" r="10" fill="#d58d35" stroke="white" stroke-width="3" />
+                <text x="690" y="257" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 8
+                </text>
+                <circle cx="465" cy="230" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="465" y="257" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 9
+                </text>
+                <text x="465" y="155" text-anchor="middle" font-size="19" fill="#12382f">
+                  概念束线 · 虚构布点
+                </text>
+                <text x="465" y="185" text-anchor="middle" font-size="13" fill="#587266">
+                  用于说明空间覆盖，不代表装置真实拓扑
+                </text>
+              </svg>
+            </div>
+            <div class="grid-3">
+              <article class="card accent-emerald">
+                <h3>注入与引出</h3>
+                <p>关注隔板、踢磁铁等元件附近的瞬态损失。</p>
+              </article>
+              <article class="card accent-blue">
+                <h3>加速与传输</h3>
+                <p>关注相位、能量和磁光学失配引起的损失。</p>
+              </article>
+              <article class="card accent-amber">
+                <h3>按风险布点</h3>
+                <p>结合损失仿真、空间约束与校准结果确定覆盖方案。</p>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="典型束损场景与多时间尺度信号"
+          data-notes="打开配套演示，切换注入、踢磁铁和无束流场景，再调整阈值与时间视图，最后观察持续强束损下的边沿计数失效。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">04 · 配套交互演示</span>
+              <h2 class="slide-title">典型束损场景与多时间尺度信号</h2>
+            </div>
+            <span class="slide-tag">动手观察</span>
+          </header>
+          <div class="slide-body">
+            <a
+              class="demo-btn companion-link"
+              href="../../demos/hiaf-beam-loss/index.html"
+              target="_blank"
+              rel="noopener"
+              >打开交互式束损演示 ↗</a
+            >
+            <p class="offline-companion" hidden>
+              配套演示是独立文件；离线使用时，请一并保留 single/ 下 demos 与 notes 的目录结构。
+            </p>
+            <div class="grid-3">
+              <article class="card accent-emerald">
+                <h3>1 · 切换场景</h3>
+                <ul>
+                  <li>比较注入、加速传输、踢磁铁与弯转元件。</li>
+                  <li>用无束流场景观察稀疏环境本底。</li>
+                </ul>
+              </article>
+              <article class="card accent-blue">
+                <h3>2 · 放大与比较</h3>
+                <ul>
+                  <li>从长时间视图放大到单个脉冲。</li>
+                  <li>调整负阈值，比较模拟信号与数字有效电平。</li>
+                </ul>
+              </article>
+              <article class="card accent-crimson">
+                <h3>3 · 观察堆积</h3>
+                <ul>
+                  <li>切换持续强束损，观察脉冲重叠。</li>
+                  <li>比较持续有效电平与有效边沿数量的差异。</li>
+                </ul>
+              </article>
+            </div>
+            <div class="callout">
+              配套演示使用教学合成事件。观察计数失效后，再思考为什么还需要模拟积分链路。
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="从探头到机器保护：电子学全链路"
+          data-notes="前端处理探头输出并完成比较与隔离传输。后端进行实时计算与联锁判别。监控软件负责配置与展示，不替代硬件保护。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">05 · 系统架构</span>
+              <h2 class="slide-title">从探头到机器保护：电子学全链路</h2>
+            </div>
+            <span class="slide-tag">原理讲解</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg viewBox="0 0 630 165" role="img" aria-label="束损监测电子学架构">
+                <title>束损监测电子学架构</title>
+                <defs>
+                  <marker
+                    id="arrow-3"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="#14836b" />
+                  </marker>
+                </defs>
+                <rect
+                  x="8"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="98"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  探头与前端
+                </text>
+                <text x="98" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  调理 · 比较 · 隔离
+                </text>
+                <path d="M190 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-3)" />
+                <rect
+                  x="218"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#e6f0fa"
+                  stroke="#14836b"
+                />
+                <text
+                  x="308"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  后端 FPGA
+                </text>
+                <text x="308" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  计数 · 积分 · 判别
+                </text>
+                <path d="M400 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-3)" />
+                <rect
+                  x="428"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="518"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  机器保护
+                </text>
+                <text x="518" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  仲裁 · 执行 · 记录
+                </text>
+              </svg>
+            </div>
+            <div class="grid-2">
+              <article class="card accent-emerald">
+                <h3>前后端分离</h3>
+                <ul>
+                  <li>前端靠近探头，处理弱信号并控制噪声。</li>
+                  <li>复杂处理单元可布置在辐射条件合适的设备间。</li>
+                  <li>模拟与数字传输分别评估带宽、损耗和干扰。</li>
+                </ul>
+              </article>
+              <article class="card accent-blue">
+                <h3>保护与监控分工</h3>
+                <ul>
+                  <li>保护判别需要确定的时序和故障处理策略。</li>
+                  <li>监控负责参数管理、状态回读和历史分析。</li>
+                  <li>通信或软件故障也应纳入系统失效分析。</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="前端电子学：信号调理与隔离传输"
+          data-notes="同一探头信号可以分为模拟采样支路和比较器计数支路。光纤可隔断地环路，但前端供电、模拟路径与连接器仍需单独评估。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">06 · 前端设计</span>
+              <h2 class="slide-title">前端电子学：信号调理与隔离传输</h2>
+            </div>
+            <span class="slide-tag">原理讲解</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg viewBox="0 0 630 165" role="img" aria-label="前端信号分流">
+                <title>前端信号分流</title>
+                <defs>
+                  <marker
+                    id="arrow-4"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="#14836b" />
+                  </marker>
+                </defs>
+                <rect
+                  x="8"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="98"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  探头输出
+                </text>
+                <text x="98" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  快模拟脉冲
+                </text>
+                <path d="M190 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-4)" />
+                <rect
+                  x="218"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#e6f0fa"
+                  stroke="#14836b"
+                />
+                <text
+                  x="308"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  信号调理
+                </text>
+                <text x="308" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  匹配 · 限幅 · 放大
+                </text>
+                <path d="M400 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-4)" />
+                <rect
+                  x="428"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="518"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  双路传输
+                </text>
+                <text x="518" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  模拟采样 / 数字计数
+                </text>
+              </svg>
+            </div>
+            <div class="grid-3">
+              <article class="card accent-emerald">
+                <h3>保留波形</h3>
+                <p>模拟支路保留带宽与动态范围，送后端 ADC 采样；关注噪声、衰减与饱和。</p>
+              </article>
+              <article class="card accent-amber">
+                <h3>比较与转换</h3>
+                <p>比较器把越阈事件转换为数字有效电平，经隔离链路送往计数逻辑。</p>
+              </article>
+              <article class="card accent-blue">
+                <h3>远程配置</h3>
+                <p>阈值配置需要读回确认、权限边界及异常处理；测试脉冲可帮助检查链路。</p>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="脉冲计数 + ADC 积分：应对信号堆积"
+          data-notes="图中波形是教学合成。计数适合可分辨的孤立脉冲；积分在模拟链路保持线性、未饱和并完成基线校正的前提下，可覆盖脉冲重叠区域。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">07 · 后端测量模式</span>
+              <h2 class="slide-title">脉冲计数 + ADC 积分：应对信号堆积</h2>
+            </div>
+            <span class="slide-tag">教学合成波形</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg viewBox="0 0 900 250" role="img" aria-label="教学合成波形：从孤立脉冲到脉冲堆积">
+                <title>教学合成波形，横轴为相对时间，纵轴为相对幅度，无工程单位</title>
+                <text x="30" y="25" font-size="15" fill="#12382f">
+                  教学合成 · 稀疏脉冲 → 密集堆积
+                </text>
+                <path d="M30 40V205H875" stroke="#587266" fill="none" />
+                <polyline
+                  points="30,58 32,58 34,58 36,58 38,58 40,58 42,58 44,58 46,58 48,58 50,58 52,58 54,58 56,58 58,58 60,58 62,58 64,58 66,58 68,58 70,58 72,58 74,58 76,58 78,58 80,58 82,58 84,58 86,58 88,58 90,58 92,58 94,58 96,58 98,58 100,58 102,58 104,58 106,58 108,58 110,58 112,58.000000000000014 114,58.0000000000002 116,58.000000000003354 118,58.00000000004926 120,58.00000000063884 122,58.0000000073112 124,58.00000007384049 126,58.000000658133125 128,58.00000517661804 130,58.000035932851276 132,58.00022011540004 134,58.001189932610245 136,58.00567685098799 138,58.023900435379126 140,58.08880089026648 142,58.29116690966434 144,58.84251938888177 146,60.15144862966211 148,62.84836432984576 150,67.6421238089505 152,74.92245429388635 154,84.21000993762246 156,93.82483602128464 158,101.21300088942009 160,104.00000000000335 162,101.21300088946916 164,93.82483602192346 166,84.21000994493366 168,74.92245436772683 170,67.64212446708363 172,62.8483695064638 174,60.15148456251339 176,58.84273950428181 178,58.292356842274586 180,58.094477741254465 182,58.047800870758245 184,58.094477741254465 186,58.292356842274586 188,58.84273950428181 190,60.15148456251339 192,62.8483695064638 194,67.64212446708365 196,74.92245436772704 198,84.21000994493701 200,93.82483602197273 202,101.21300089010799 204,104.00000000731455 206,101.21300096326058 208,93.82483667941776 210,84.21001511424049 212,74.92249022673762 214,67.64234392435054 216,62.849554262456 218,60.1571254806501 220,58.86641982426091 222,58.37996779993102 224,58.37996779993417 226,58.86641982431016 228,60.15712548128894 230,62.849554269767204 232,67.64234399819102 234,74.92249088487075 236,84.21002029085852 238,93.82487261226905 240,101.21322107866061 242,104.0011899399248 244,101.21867774109597 246,93.84873645735186 248,84.29881083520348 250,75.21362127739138 252,68.48464385596542 254,64.99981813612591 256,64.99984889235917 258,68.48486331323251 260,75.21481113616429 262,84.30448767892618 264,93.87263689268173 266,101.30747863798555 268,104.29235691611507 270,102.05574105183481 272,95.97632576041605 274,89.05841537693753 276,84.56479887637002 278,84.56576810928757 280,89.0640511257674 282,96.0001850869647 284,102.14432116861741 286,104.58233381933223 288,102.14432116857168 290,96.00018508637513 292,89.06405111909505 294,84.5657680427583 296,84.56479829207737 298,89.05841085845262 300,95.97629500418282 302,102.05555686928606 304,104.29138709890488 306,101.3029917196078 308,93.85441330829059 310,84.23958722403883 312,75.01244511676643 314,67.93351083401528 316,63.69091965158217 318,62.30290243599153 320,63.69088437749951 322,67.93329079976654 324,75.01125526530451 326,84.23391103177356 328,93.83051804893992 330,101.21422675488475 332,104.00044023080028 334,101.21422675488142 336,93.83051804889065 338,84.23391103113472 340,75.01125525799351 342,67.9332907259294 344,63.69088371941564 346,62.30289726001234 348,63.69088372604208 350,67.93329079245554 352,75.01125584228596 354,84.23391554961961 356,93.8305488051239 358,101.21441093743017 360,104.0014100480103 362,101.21871367325934 364,93.84874163328514 366,84.29881148607132 368,75.21362127803002 370,68.48464321245467 372,64.99981303398721 374,64.99981361769026 376,68.48464837445366 378,75.21365713640218 380,84.29903094328898 382,93.8499263892742 384,101.22435459139922 386,104.02509036803863 388,101.30202189572525 390,94.11603887111144 392,85.05253457696276 394,77.07390423981471 396,72.4904933892548 398,72.49052407895874 400,77.07412303958733 402,85.05371925916374 404,94.12167978194051 406,101.32570221506904 408,104.11270132569487 410,101.50984465071107 412,94.66854535008784 414,86.3616787565251 416,79.77085521471652 418,77.28425797113708 420,79.77085521471652 422,86.36167875652511 424,94.66854535008804 426,101.50984465071443 428,104.11270132574413 430,101.32570221570768 432,94.12167978924836 434,85.05371933295497 436,77.07412369708163 438,72.49052924826557 440,72.49052924826559 442,77.07412369708183 444,85.05371933295831 446,94.12167978929742 448,101.32570221634317 450,104.11270133300607 452,101.50984472391607 454,94.66854600090997 456,86.36168385930266 458,79.77089048943466 460,77.28447290991909 462,79.77200921447567 464,86.3671354921164 466,94.69125585290598 468,101.5929686906284 470,104.37996780729128 472,102.07942078752461 474,95.98196216006805 476,89.0595693766965 478,84.56483415108818 480,84.56483415108836 482,89.05956937669986 484,95.98196216011712 486,102.07942078816012 488,104.37996781455323 490,101.59296876383004 492,94.69125650372791 494,86.36714059489395 496,79.77204448919383 498,77.2846878487011 500,79.77204448919383 502,86.36714059489395 504,94.69125650372791 506,101.59296876383004 508,104.37996781455321 510,102.07942078816012 512,95.98196216011712 514,89.05956937669986 516,84.56483415108836 518,84.56483415108818 520,89.0595693766967 522,95.98196216007122 524,102.07942078757054 526,104.37996780788086 528,101.59296869730075 530,94.69125591943526 532,86.36713607640904 534,79.77201373296059 536,77.28450366615235 538,79.77107467198363 540,86.3626536765162 542,94.67303291933678 544,101.5280683089427 546,104.17760179515534 548,101.5280683089427 550,94.67303291933678 552,86.36265367651622 554,79.77107467198383 556,77.28450366615569 558,79.77201373300964 560,86.36713607704453 562,94.69125592669721 564,101.5929687705024 566,104.37996845870279 568,102.07942589034809 570,95.98199743478955 572,89.05978431548205 574,84.5659881508964 576,84.57029088731497 578,89.08227988677658 580,96.06508627318684 582,102.34668791993963 584,105.13369148247534 586,103.45328634283861 588,98.69732090195902 590,93.8590005301779 592,91.85177537142039 594,93.87625429799098 596,98.76203718155935 598,103.65562167920487 600,105.6850400940298 602,103.65562167920487 604,98.76203718155932 606,93.87625429799098 608,91.85177537142039 610,93.8590005301779 612,98.69732090195902 614,103.45328634283861 616,105.13369148247536 618,102.34668791993963 620,96.06508627318684 622,89.08227988677658 624,84.57029088731497 626,84.5659881508966 628,89.0597843154852 630,95.98199743483548 632,102.07942589093767 634,104.37996846537516 636,101.59296883703169 638,94.69125651098983 640,86.36714059552943 642,79.77204448924289 644,77.28468784870444 646,79.77204448919403 648,86.36714059489395 650,94.69125650372791 652,101.59296876383004 654,104.37996781455321 656,102.07942078816012 658,95.98196216011712 660,89.05956937669986 662,84.56483415108836 664,84.56483415108818 666,89.0595693766965 668,95.98196216006787 670,102.07942078752149 672,104.37996780724538 674,101.59296869003882 676,94.69125584623362 678,86.36713542558711 680,79.77200863018304 682,77.28446839143417 684,79.77085973320142 686,86.3614996767539 688,94.66757618369957 690,101.50535780553497 692,104.09447774856565 694,101.26080176081697 696,93.91931376258836 698,84.5023667799006 700,75.76519379817171 702,69.79360837151316 704,67.6967338369484 706,69.79357310405695 708,75.7649738304491 710,84.50117751273113 712,93.91364208880799 714,101.23693725769955 716,104.00589696639139 718,101.21538075464058 720,93.83073298767266 722,84.23394630585287 724,75.01126036077085 726,67.93329137674797 728,63.69088379256802 730,62.302897266635426 732,63.690883719366376 734,67.93329071866411 736,75.01125518415617 738,84.23391037300178 740,93.83051287227262 742,101.21419082203013 744,104.00022011540004 746,101.21303682227116 748,93.82484119790266 750,84.21001059575559 752,74.92245436772683 754,67.6421238162617 756,62.84836433048461 758,60.151448629711375 760,58.84251938888512 762,58.29116690966455 764,58.088800890266484 766,58.023900435379126 768,58.00567685098799 770,58.001189932610245 772,58.00022011540004 774,58.000035932851276 776,58.00000517661804 778,58.000000658133125 780,58.00000007384049 782,58.0000000073112 784,58.00000000063884 786,58.00000000004926 788,58.000000000003354 790,58.0000000000002 792,58.000000000000014 794,58 796,58 798,58 800,58 802,58 804,58 806,58 808,58 810,58 812,58 814,58 816,58 818,58 820,58 822,58 824,58 826,58 828,58 830,58 832,58 834,58 836,58 838,58 840,58 842,58 844,58 846,58 848,58 850,58 852,58 854,58 856,58 858,58 860,58 862,58 864,58 866,58 868,58"
+                  fill="none"
+                  stroke="#14836b"
+                  stroke-width="2"
+                />
+                <path d="M30 93H870" stroke="#bb3540" stroke-dasharray="5 5" />
+                <text x="700" y="85" font-size="12" fill="#bb3540">示意比较阈值</text>
+                <text x="650" y="230" font-size="12" fill="#587266">相对时间 / 相对幅度</text>
+              </svg>
+            </div>
+            <div class="grid-2">
+              <article class="card accent-amber">
+                <h3>脉冲计数</h3>
+                <ul>
+                  <li>对比较器输出的有效边沿计数。</li>
+                  <li>低计数率下灵敏；需考虑死时间、阈值与噪声。</li>
+                  <li>强堆积可能让比较器持续有效，造成漏计。</li>
+                </ul>
+              </article>
+              <article class="card accent-emerald">
+                <h3>连续积分</h3>
+                <ul>
+                  <li>对采样波形做基线校正并按时间窗累加。</li>
+                  <li>重叠脉冲仍可贡献面积，但线性范围和饱和是边界。</li>
+                  <li>积分量与物理损失的关系需要探测器和电子学校准。</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="FPGA 流水线与多尺度滑动窗口"
+          data-notes="硬件流水线可实现并行处理。短窗口捕获突发，长窗口统计累积。监控端显示的时间尺度不一定与保护硬件窗口相同。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">08 · 硬件实时处理</span>
+              <h2 class="slide-title">FPGA 流水线与多尺度滑动窗口</h2>
+            </div>
+            <span class="slide-tag">原理讲解</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg viewBox="0 0 630 165" role="img" aria-label="并行测量与滑动窗口">
+                <title>并行测量与滑动窗口</title>
+                <defs>
+                  <marker
+                    id="arrow-5"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="#14836b" />
+                  </marker>
+                </defs>
+                <rect
+                  x="8"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="98"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  采样 / 计数
+                </text>
+                <text x="98" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  每通道并行输入
+                </text>
+                <path d="M190 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-5)" />
+                <rect
+                  x="218"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#e6f0fa"
+                  stroke="#14836b"
+                />
+                <text
+                  x="308"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  多尺度累加
+                </text>
+                <text x="308" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  短窗捕获 · 长窗统计
+                </text>
+                <path d="M400 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-5)" />
+                <rect
+                  x="428"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="518"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  阈值与汇聚
+                </text>
+                <text x="518" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  判据 · 锁存 · 输出
+                </text>
+              </svg>
+            </div>
+            <div class="grid-3">
+              <article class="card accent-emerald">
+                <h3>确定时序</h3>
+                <p>按时钟节拍计算，并计入采样、滤波、窗口与判别带来的延迟。</p>
+              </article>
+              <article class="card accent-amber">
+                <h3>防误触发</h3>
+                <p>连续超阈判断和保持时间会影响响应，必须与保护时限共同设计。</p>
+              </article>
+              <article class="card accent-blue">
+                <h3>软硬件分工</h3>
+                <p>硬件执行保护；处理器承担配置、数据上传和诊断。显示窗口与保护窗口分别定义。</p>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="失效安全联锁与响应时间的测量"
+          data-notes="失效安全设计应让通信丢失、断电等异常进入保护状态。具体编码不在此给出。测量时明确输入输出边界，不把信号翻转直接视为束流已消失。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">09 · 联锁输出</span>
+              <h2 class="slide-title">失效安全联锁与响应时间的测量</h2>
+            </div>
+            <span class="slide-tag">通用可靠性设计</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg viewBox="0 0 630 165" role="img" aria-label="保护状态传递">
+                <title>保护状态传递</title>
+                <defs>
+                  <marker
+                    id="arrow-6"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="#14836b" />
+                  </marker>
+                </defs>
+                <rect
+                  x="8"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="98"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  正常心跳
+                </text>
+                <text x="98" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  持续证明链路可用
+                </text>
+                <path d="M190 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-6)" />
+                <rect
+                  x="218"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#e6f0fa"
+                  stroke="#14836b"
+                />
+                <text
+                  x="308"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  异常 / 链路丢失
+                </text>
+                <text x="308" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  接收端判为保护请求
+                </text>
+                <path d="M400 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-6)" />
+                <rect
+                  x="428"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="518"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  锁存与诊断
+                </text>
+                <text x="518" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  人工复位 · 首因记录
+                </text>
+              </svg>
+            </div>
+            <div class="grid-2">
+              <article class="card accent-crimson">
+                <h3>故障也要被发现</h3>
+                <ul>
+                  <li>将断纤、掉电、时钟丢失纳入故障模型。</li>
+                  <li>保护状态锁存，复位前检查故障条件。</li>
+                  <li>时间同步与事件记录支持首因分析。</li>
+                </ul>
+              </article>
+              <article class="card accent-blue">
+                <h3>测量边界要明确</h3>
+                <ul>
+                  <li>标记测试信号的注入点和联锁输出点。</li>
+                  <li>报告测试条件、抖动与最坏情况。</li>
+                  <li>监测延迟、传输延迟与执行机构动作时间分别验证。</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="联锁之后：机器保护如何完成停束？"
+          data-notes="联锁请求经过机器保护仲裁后交给执行机构。完整停束验证还需要执行机构和束流消失的证据，不能仅用不同试验中的电子学延迟相加。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">10 · MPS 与保护执行</span>
+              <h2 class="slide-title">联锁之后：机器保护如何完成停束？</h2>
+            </div>
+            <span class="slide-tag">原理讲解</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg viewBox="0 0 630 165" role="img" aria-label="机器保护闭环">
+                <title>机器保护闭环</title>
+                <defs>
+                  <marker
+                    id="arrow-7"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="#14836b" />
+                  </marker>
+                </defs>
+                <rect
+                  x="8"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="98"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  BLM 联锁
+                </text>
+                <text x="98" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  监测异常并输出请求
+                </text>
+                <path d="M190 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-7)" />
+                <rect
+                  x="218"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#e6f0fa"
+                  stroke="#14836b"
+                />
+                <text
+                  x="308"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  MPS 仲裁
+                </text>
+                <text x="308" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  收集请求 · 选择动作
+                </text>
+                <path d="M400 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-7)" />
+                <rect
+                  x="428"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="518"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  停束执行
+                </text>
+                <text x="518" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  源头截断 / 环内卸束
+                </text>
+              </svg>
+            </div>
+            <div class="grid-2">
+              <article class="card accent-emerald">
+                <h3>两类执行路径</h3>
+                <ul>
+                  <li>直线段可在束源或传输链路上截断继续注入。</li>
+                  <li>环形装置需要考虑已在环内运行的束流。</li>
+                  <li>具体动作由装置保护设计决定。</li>
+                </ul>
+              </article>
+              <article class="card accent-crimson">
+                <h3>完整时间预算</h3>
+                <ul>
+                  <li>包括探测、处理、通信、仲裁和执行时间。</li>
+                  <li>用一致测量边界处理各环节的重叠与串行关系。</li>
+                  <li>损伤阈值依赖束流、材料与几何条件，不能通用化。</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="软件监控：全局热点与链路自检"
+          data-notes="此处使用虚构点位说明监控功能。真实系统的点位、配置和运行截图不包含在公开讲稿中。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">11 · 运行与诊断</span>
+              <h2 class="slide-title">软件监控：全局热点与链路自检</h2>
+            </div>
+            <span class="slide-tag">虚构点位</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg
+                viewBox="0 0 900 280"
+                role="img"
+                aria-label="概念环形束线与虚构监测点，不对应真实部署"
+              >
+                <title>概念束线，所有监测点均为虚构</title>
+                <path
+                  d="M60 230H245M245 230C140 100 260 55 465 55S795 100 690 230H245"
+                  fill="none"
+                  stroke="#9eb3a7"
+                  stroke-width="14"
+                />
+                <path
+                  d="M60 230H245M245 230C140 100 260 55 465 55S795 100 690 230H245"
+                  fill="none"
+                  stroke="#12382f"
+                  stroke-width="2"
+                />
+                <circle cx="100" cy="230" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="100" y="257" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 1
+                </text>
+                <circle cx="205" cy="230" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="205" y="257" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 2
+                </text>
+                <circle cx="235" cy="160" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="235" y="187" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 3
+                </text>
+                <circle cx="290" cy="85" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="290" y="112" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 4
+                </text>
+                <circle cx="465" cy="55" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="465" y="82" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 5
+                </text>
+                <circle cx="640" cy="85" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="640" y="112" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 6
+                </text>
+                <circle cx="725" cy="160" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="725" y="187" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 7
+                </text>
+                <circle cx="690" cy="230" r="10" fill="#d58d35" stroke="white" stroke-width="3" />
+                <text x="690" y="257" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 8
+                </text>
+                <circle cx="465" cy="230" r="10" fill="#14836b" stroke="white" stroke-width="3" />
+                <text x="465" y="257" text-anchor="middle" font-size="12" fill="#173b32">
+                  示例 9
+                </text>
+                <text x="465" y="155" text-anchor="middle" font-size="19" fill="#12382f">
+                  概念束线 · 虚构布点
+                </text>
+                <text x="465" y="185" text-anchor="middle" font-size="13" fill="#587266">
+                  用于说明空间覆盖，不代表装置真实拓扑
+                </text>
+              </svg>
+            </div>
+            <div class="grid-3">
+              <article class="card accent-emerald">
+                <h3>全局态势</h3>
+                <p>把相对强度映射为色阶，结合趋势图与热点排序定位异常。</p>
+              </article>
+              <article class="card accent-amber">
+                <h3>链路自检</h3>
+                <p>区分离线、正常、异常与保护请求；自检覆盖哪些环节需要明确。</p>
+              </article>
+              <article class="card accent-blue">
+                <h3>运维记录</h3>
+                <p>参数修改和软件更新保留版本、执行结果与审计记录。</p>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="从全局到单通道：界面分层与校准"
+          data-notes="用概念界面层次说明下钻诊断。查看原始波形、基线、阈值和校准记录，有助于区分束损异常与电子学问题。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">12 · 人机交互</span>
+              <h2 class="slide-title">从全局到单通道：界面分层与校准</h2>
+            </div>
+            <span class="slide-tag">概念界面</span>
+          </header>
+          <div class="slide-body">
+            <div class="svg-box">
+              <svg viewBox="0 0 630 165" role="img" aria-label="监控界面层次">
+                <title>监控界面层次</title>
+                <defs>
+                  <marker
+                    id="arrow-8"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="#14836b" />
+                  </marker>
+                </defs>
+                <rect
+                  x="8"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="98"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  全局总览
+                </text>
+                <text x="98" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  热点 · 趋势 · 状态
+                </text>
+                <path d="M190 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-8)" />
+                <rect
+                  x="218"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#e6f0fa"
+                  stroke="#14836b"
+                />
+                <text
+                  x="308"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  设备视图
+                </text>
+                <text x="308" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  通道汇总 · 链路健康
+                </text>
+                <path d="M400 78h23" stroke="#14836b" stroke-width="2" marker-end="url(#arrow-8)" />
+                <rect
+                  x="428"
+                  y="25"
+                  width="180"
+                  height="105"
+                  rx="10"
+                  fill="#dff1e6"
+                  stroke="#14836b"
+                />
+                <text
+                  x="518"
+                  y="65"
+                  text-anchor="middle"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#12382f"
+                >
+                  通道诊断
+                </text>
+                <text x="518" y="96" text-anchor="middle" font-size="12" fill="#356153">
+                  波形 · 阈值 · 校准
+                </text>
+              </svg>
+            </div>
+            <div class="grid-2">
+              <article class="card accent-emerald">
+                <h3>诊断视图</h3>
+                <ul>
+                  <li>并列查看原始波形、计数结果与积分趋势。</li>
+                  <li>显示数据时间、质量和链路状态，避免把陈旧数据当实时值。</li>
+                  <li>用校准记录解释不同探测器之间的响应差异。</li>
+                </ul>
+              </article>
+              <article class="card accent-blue">
+                <h3>配置反馈</h3>
+                <ul>
+                  <li>清楚区分当前生效值、待写入值与默认值。</li>
+                  <li>写入后回读，并记录失败与回滚结果。</li>
+                  <li>监控界面状态不能代替保护链路的独立验证。</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section
+          class="slide"
+          data-title="总结：把测量与保护连接起来"
+          data-notes="总结四个关键点：间接探测、双模式互补、确定时序、完整闭环验证。讲稿和配套交互演示使用教学示意，不提供实际运行配置或验收结论。"
+        >
+          <header class="slide-header">
+            <div class="slide-title-group">
+              <span class="slide-kicker">SUMMARY · 讨论与延伸</span>
+              <h2 class="slide-title">总结：把测量与保护连接起来</h2>
+            </div>
+            <span class="slide-tag">欢迎交流</span>
+          </header>
+          <div class="slide-body">
+            <div class="grid-2">
+              <article class="card accent-emerald">
+                <h3>物理到信号</h3>
+                <p>次级辐射在探测器中沉积能量，转为可测电信号；校准决定信号如何解释。</p>
+              </article>
+              <article class="card accent-amber">
+                <h3>计数与积分</h3>
+                <p>两种模式覆盖不同计数率；线性、噪声、死时间与饱和决定各自边界。</p>
+              </article>
+              <article class="card accent-crimson">
+                <h3>可靠性与时序</h3>
+                <p>把故障状态、确定延迟、锁存和首因记录一起设计。</p>
+              </article>
+              <article class="card accent-blue">
+                <h3>测量到停束</h3>
+                <p>分别验证监测、仲裁与执行；用一致边界证明保护闭环。</p>
+              </article>
+            </div>
+            <div class="callout">
+              延伸思考：脉冲堆积时计数为何下降？积分链路饱和后会怎样？怎样证明联锁之后束流确实停止？
+            </div>
+            <a
+              class="demo-btn companion-link"
+              href="../../demos/hiaf-beam-loss/index.html"
+              target="_blank"
+              rel="noopener"
+              >回到交互式束损演示 ↗</a
+            >
+            <p class="offline-companion" hidden>
+              离线演示需同时保留配套 demos 目录；当前讲稿本身无需联网。
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <aside class="notes-panel" id="notesPanel" aria-label="演讲者备注">
+      <div class="notes-head" id="notesTitle"></div>
+      <p class="notes-text" id="notesText"></p>
+    </aside>
+    <nav class="control-bar" aria-label="演示文稿控制栏">
+      <a id="homeLink" class="site-link" href="../../index.html">← Vis Lab</a
+      ><span id="offlineLabel" class="offline-label" hidden>离线讲稿</span
+      ><button id="prevBtn" title="上一页 (←)">← 上一页</button
+      ><span class="page-num" id="pageNum" aria-live="polite">1 / 14</span
+      ><button id="nextBtn" title="下一页 (→)">下一页 →</button
+      ><button id="gridBtn">目录 (G)</button
+      ><button id="notesBtn" aria-expanded="false" aria-controls="notesPanel">备注 (N)</button
+      ><button id="fsBtn">全屏 (F)</button>
+    </nav>
+    <dialog
+      class="modal-backdrop"
+      id="overviewModal"
+      aria-labelledby="overviewTitle"
+      closedby="any"
+    >
+      <div class="overview-dialog">
+        <div class="overview-head">
+          <h1 id="overviewTitle">幻灯片目录 · 14 页</h1>
+          <button id="closeOverview" class="close-btn" autofocus>关闭 (Esc)</button>
+        </div>
+        <div class="overview-grid" id="overviewGrid"></div>
+      </div>
+    </dialog>
+    <script>
+      const slides = [...document.querySelectorAll('.slide')];
+      let idx = 0;
+      const byId = (id) => document.getElementById(id);
+      const overview = byId('overviewModal');
+      function goTo(value) {
+        idx = Math.max(0, Math.min(slides.length - 1, value));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('active', i === idx);
+          if (i === idx) slide.scrollTop = 0;
+        });
+        byId('pageNum').textContent = idx + 1 + ' / ' + slides.length;
+        byId('prevBtn').disabled = idx === 0;
+        byId('nextBtn').disabled = idx === slides.length - 1;
+        byId('notesTitle').textContent = 'P' + (idx + 1) + ' · ' + slides[idx].dataset.title;
+        byId('notesText').textContent = slides[idx].dataset.notes;
+        try {
+          history.replaceState(null, '', '#slide-' + (idx + 1));
+        } catch {
+          /* file:// can restrict history */
+        }
+      }
+      byId('prevBtn').addEventListener('click', () => goTo(idx - 1));
+      byId('nextBtn').addEventListener('click', () => goTo(idx + 1));
+      byId('notesBtn').addEventListener('click', () => {
+        const open = byId('notesPanel').classList.toggle('open');
+        byId('notesBtn').setAttribute('aria-expanded', String(open));
+      });
+      slides.forEach((slide, i) => {
+        const button = document.createElement('button');
+        button.className = 'thumb-btn';
+        button.textContent = 'P' + (i + 1) + ' · ' + slide.dataset.title;
+        button.addEventListener('click', () => {
+          goTo(i);
+          overview.close();
+        });
+        byId('overviewGrid').append(button);
+      });
+      byId('gridBtn').addEventListener('click', () => overview.showModal());
+      byId('closeOverview').addEventListener('click', () => overview.close());
+      byId('fsBtn').addEventListener('click', async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch {
+          byId('fsBtn').textContent = '全屏不可用';
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        byId('fsBtn').textContent = document.fullscreenElement ? '退出全屏' : '全屏 (F)';
+      });
+      if (!document.documentElement.requestFullscreen) byId('fsBtn').hidden = true;
+      window.addEventListener('keydown', (event) => {
+        if (
+          overview.open ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.target.closest('input, textarea, select, [contenteditable="true"]')
+        )
+          return;
+        if ((event.key === ' ' || event.key === 'Enter') && event.target.closest('button, a'))
+          return;
+        const moves = {
+          ArrowRight: idx + 1,
+          PageDown: idx + 1,
+          ' ': idx + 1,
+          ArrowLeft: idx - 1,
+          PageUp: idx - 1,
+          Home: 0,
+          End: slides.length - 1,
+        };
+        if (Object.hasOwn(moves, event.key)) {
+          event.preventDefault();
+          goTo(moves[event.key]);
+        } else if (event.key.toLowerCase() === 'g') byId('gridBtn').click();
+        else if (event.key.toLowerCase() === 'n') byId('notesBtn').click();
+        else if (event.key.toLowerCase() === 'f') byId('fsBtn').click();
+      });
+      if (location.protocol === 'file:') {
+        byId('homeLink').hidden = true;
+        byId('offlineLabel').hidden = false;
+        document.querySelectorAll('.offline-companion').forEach((el) => {
+          el.hidden = false;
+        });
+      } else if (location.pathname.includes('/single/notes/')) {
+        byId('homeLink').href = '../../../index.html';
+      }
+      const start = location.hash.match(/^#slide-(\d+)$/);
+      goTo(start ? Number(start[1]) - 1 : 0);
+    </script>
+  </body>
+</html>
