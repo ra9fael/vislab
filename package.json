@@ -11,7 +11,7 @@
     "dev": "npm run gen && vite",
     "gen": "node scripts/gen-shells.mjs && node scripts/gen-index.mjs",
     "gen:index": "node scripts/gen-index.mjs",
-    "build": "npm run gen && tsc --noEmit && vite build",
+    "build": "npm run gen && tsc --noEmit && vite build && node scripts/inject-visitor-counter.mjs",
     "build:single": "npm run gen && node scripts/build-single.mjs",
     "build:all": "npm run build && npm run build:single",
     "analyze": "npm run gen && vite build --mode analyze",

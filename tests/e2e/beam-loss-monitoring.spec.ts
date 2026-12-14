@@ -89,6 +89,7 @@ test('单文件全部页面离线零请求', async ({ page }) => {
   await page.goto(
     pathToFileURL(join(process.cwd(), 'dist/single/notes/beam-loss-monitoring/index.html')).href,
   );
+  await expect(page.locator('script[data-vislab-vercount]')).toHaveCount(0);
   await expect(page.locator('#homeLink')).toBeHidden();
   await expect(page.locator('#offlineLabel')).toBeVisible();
   for (let index = 1; index <= 14; index += 1) {

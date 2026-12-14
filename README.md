@@ -8,7 +8,7 @@ https://<username>.github.io/<repo>/
 
 `username.github.io` 留给别的用途完全没问题 —— 每个账号只能有一个用户站点，但**项目站点数量不限**。代价只是多一层 `/<repo>/` 子路径，本仓库已按这个前提设计。
 
-**源码零 vendor、产物零外部请求。** 依赖全部由 npm 管理并在构建时打进产物；线上不请求任何 CDN，断网或被墙时页面照常打开。这两条都有 CI 断言兜底，见 [`docs/deps-policy.md`](docs/deps-policy.md)。
+**源码零 vendor、产物不请求未审核的外部资源。** 页面依赖全部由 npm 管理并在构建时打进产物；正式站点唯一例外是用于累计访客数的 Vercount，离线单文件不包含统计代码。这些规则都有 CI 断言兜底，见 [`docs/deps-policy.md`](docs/deps-policy.md)。
 
 ---
 

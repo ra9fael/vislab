@@ -59,6 +59,29 @@ function watch(page: Page) {
 }
 
 test.describe('首页', () => {
+  test('显示累计访客数，且本地预览不联系统计服务', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).hostname === 'events.vercount.one') requests.push(request.url());
+    });
+
+    await page.goto('./');
+
+    await expect(page.getByText('累计访客')).toBeVisible();
+    await expect(page.locator('#vercount_value_site_uv')).toHaveText('—');
+    await expect(page.locator('script[data-vislab-vercount]')).toHaveCount(1);
+    expect(requests).toEqual([]);
+  });
+
+  test('部署产物仅声明 Vercount 允许列表中的统计入口', () => {
+    const html = readFileSync(join(process.cwd(), 'dist/index.html'), 'utf8');
+    expect(html).toContain(
+      '<script type="application/json" data-vislab-vercount data-src="https://events.vercount.one/js"></script>',
+    );
+    expect(html).toContain("location.hostname !== 'ra9fael.github.io'");
+    expect(html).toContain("location.pathname.startsWith('/vislab/')");
+  });
+
   test('渲染全部条目，且没有 404 或控制台报错', async ({ page }) => {
     const { failures, errors } = watch(page);
     await page.goto('./');
@@ -194,6 +217,7 @@ test.describe('条目页', () => {
       await page.goto(entry.path);
 
       await expect(page).toHaveTitle(entry.title);
+      await expect(page.locator('script[data-vislab-vercount]')).toHaveCount(1);
       expect(failures, '有资源加载失败').toEqual([]);
       expect(errors, '有控制台错误').toEqual([]);
     });

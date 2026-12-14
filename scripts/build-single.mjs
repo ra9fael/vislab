@@ -27,6 +27,7 @@ const VITE_BIN = join(ROOT, 'node_modules/vite/bin/vite.js');
 function assertSelfContained(file, relEntry) {
   const html = readFileSync(file, 'utf8');
   const leaks = [
+    ...html.matchAll(/data-vislab-vercount|events\.vercount\.one/gi),
     ...html.matchAll(/<script\b[^>]*\ssrc=/gi),
     ...html.matchAll(/<link\b[^>]*\srel=["']?stylesheet/gi),
     ...html.matchAll(/url\(\s*["']?(?:https?:)?\/\//gi),
